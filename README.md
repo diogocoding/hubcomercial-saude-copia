@@ -1,32 +1,56 @@
 # Nexo Comercial
 
-**Painel demonstrativo de inteligência comercial e análise de CRM.**
+<p align="center">
+  <strong>Painel demonstrativo de inteligência comercial e análise de CRM</strong>
+  <br />
+  Uma aplicação de portfólio para explorar indicadores, funis, leads e movimentações comerciais em um ambiente totalmente fictício.
+</p>
 
-O Nexo Comercial é um projeto de portfólio que transforma movimentações de leads em indicadores operacionais, análises de conversão e ferramentas de acompanhamento comercial.
+<p align="center">
+  <a href="https://nexo-comercial-demo-kqck.onrender.com">Acessar demonstração</a>
+  ·
+  <a href="https://github.com/diogocoding/hubcomercial-saude-copia">Código-fonte</a>
+</p>
 
-A demonstração pública utiliza exclusivamente dados fictícios e uma API simulada compatível com as rotas utilizadas do Kommo. Nenhuma conta real de CRM, campanha ou cliente é conectada.
+---
 
-## Demonstração
+## Demonstração online
 
-O ambiente público foi pensado para exploração. É possível navegar pelos indicadores, filtrar períodos e campanhas, consultar registros e experimentar alterações nas fichas.
+**[Abrir o Nexo Comercial](https://nexo-comercial-demo-kqck.onrender.com)**
 
-**Importante:** as alterações são feitas somente na instância simulada e ficam temporariamente em memória. A demonstração não utiliza banco persistente. Como o ambiente é compartilhado, alterações feitas por um visitante podem aparecer para outros visitantes até que a instância seja reiniciada ou redeployada. Os dados são recriados no início do processo.
+A aplicação está publicada no Render. Você pode navegar pelo painel, consultar indicadores, filtrar informações e experimentar alterações nos registros fictícios.
 
-## Funcionalidades
+> **Aviso sobre o ambiente público:** esta é uma sandbox compartilhada. Os dados são simulados e mantidos temporariamente em memória. Alterações feitas por visitantes podem ficar visíveis para outras pessoas até uma reinicialização ou novo deploy. Não há persistência em banco de dados nem conexão com contas reais de CRM.
+
+## Visão geral
+
+O Nexo Comercial demonstra como dados de movimentação comercial podem ser organizados em indicadores operacionais e análises de acompanhamento. O projeto reúne interface web, API própria e um simulador de CRM para permitir a exploração sem credenciais ou serviços externos.
+
+### Funcionalidades
 
 - Visão consolidada de desempenho comercial.
 - Análise de funil por campanha e etapa.
 - Indicadores de volume, conversão e tempo de avanço.
 - Filtros por período e campanha.
-- Base de leads com pesquisa e detalhamento.
-- Edição simulada de etapa, responsáveis e informações da ficha.
+- Pesquisa, consulta e detalhamento de leads.
+- Edição simulada de etapas, responsáveis e informações das fichas.
 - Histórico de movimentações e registro de alterações.
 - Análise de abordagens e leads sem retorno.
 - Relatórios e exportação de dados.
 - Mural de indicadores e visualizações geográficas.
 - Tema claro e escuro.
 
-Alguns recursos que dependem de serviços externos, como importação de investimento de anúncios e sincronização com agendas reais, não são ativados na demonstração.
+Recursos que dependem de serviços externos, como importação de investimento em anúncios e sincronização com agendas reais, permanecem desativados na demonstração.
+
+## Tecnologias
+
+| Camada | Tecnologias |
+|---|---|
+| Backend | Node.js, Express e JavaScript |
+| Frontend | HTML, CSS, JavaScript e Tailwind CSS |
+| Comunicação | API REST e adaptador de CRM simulado |
+| Hospedagem | Render |
+| Repositório e automação | GitHub e GitHub Actions |
 
 ## Arquitetura
 
@@ -46,20 +70,11 @@ Adaptador de API CRM simulado
 Base fictícia em memória
 ```
 
-O código mantém módulos separados para regras de negócio, normalização de leads, métricas, tráfego, abordagens, armazenamento e comunicação com a API do CRM.
-
-## Tecnologias
-
-- Node.js e Express.
-- JavaScript.
-- HTML e CSS com Tailwind CSS.
-- API REST compatível com os endpoints utilizados do Kommo CRM.
-- Render para hospedagem da demonstração.
-- GitHub Actions para testes automatizados.
+O código mantém módulos separados para regras de negócio, normalização de leads, métricas, tráfego, abordagens, armazenamento e comunicação com a API simulada.
 
 ## Executar localmente
 
-Requisitos: Node.js 18 ou superior.
+**Requisito:** Node.js 18 ou superior.
 
 ```bash
 git clone https://github.com/diogocoding/hubcomercial-saude-copia.git
@@ -68,13 +83,13 @@ npm install
 npm run start:demo
 ```
 
-Acesse [http://localhost:3001](http://localhost:3001).
+Depois, acesse [http://localhost:3001](http://localhost:3001).
 
-O comando inicia o CRM simulado e a API do painel. Não é necessário informar tokens, credenciais ou conectar serviços externos.
+O comando inicia o CRM simulado e a API do painel. Não é necessário configurar tokens, credenciais ou conectar serviços externos.
 
 ## Testes
 
-Na raiz do repositório:
+Na raiz do repositório, execute:
 
 ```bash
 npm install
@@ -85,10 +100,10 @@ Os testes automatizados verificam regras e comportamentos da aplicação sem ace
 
 ## Segurança e limites da demonstração
 
-- Os registros são fictícios e gerados pelo simulador.
-- A demonstração não recebe credenciais de produção.
-- As operações de escrita afetam somente dados em memória.
-- Não há persistência entre reinicializações.
+- Todos os registros apresentados são fictícios.
+- Nenhuma conta real de CRM ou cliente está conectada.
+- As operações de escrita afetam somente os dados simulados em memória.
+- As alterações não são persistidas entre reinicializações.
 - Integrações externas não são conectadas no ambiente público.
 - O ambiente público é compartilhado e deve ser tratado como sandbox.
 
@@ -97,13 +112,17 @@ Os testes automatizados verificam regras e comportamentos da aplicação sem ace
 | Diretório | Responsabilidade |
 |---|---|
 | `client/` | Interface, telas, estilos e recursos visuais |
-| `server/` | API, regras de negócio, métricas e integrações |
+| `server/` | API, regras de negócio e métricas |
 | `server/dev/` | CRM simulado e inicialização do modo demonstração |
 | `docs/` | Documentação técnica |
 | `.github/workflows/` | Automação de testes |
 
-## Sobre o projeto
+## Sobre
 
-Desenvolvido como projeto independente de portfólio para demonstrar integração com APIs REST, modelagem de dados, análise de processos comerciais, construção de dashboards e automação de testes.
+Projeto independente de portfólio desenvolvido para demonstrar integração com APIs REST, modelagem e manipulação de dados, análise de processos comerciais, construção de dashboards e automação de testes.
 
-**Repositório:** [github.com/diogocoding/hubcomercial-saude-copia](https://github.com/diogocoding/hubcomercial-saude-copia)
+**Links**
+
+- **Aplicação:** https://nexo-comercial-demo-kqck.onrender.com
+- **Repositório:** https://github.com/diogocoding/hubcomercial-saude-copia
+- **Hospedagem:** [Render](https://render.com/)
