@@ -55,8 +55,8 @@ export const CAMPANHAS = [
   {
     codigo: "IR-Q",
     // Título do quadro no "Resumo para o núcleo" da aba de tráfego.
-    tituloNoResumo: "IR",
-    nome: "Tema 324/TNU — Questionário",
+    tituloNoResumo: process.env.DEMO_MODE === "true" ? "Campanha A" : "IR",
+    nome: process.env.DEMO_MODE === "true" ? "Campanha A, Aquisição" : "Tema 324/TNU — Questionário",
     aliases: ["IR-Q", "IRQ"],
     pipelineId: 14334820,
     etapas: {
@@ -76,8 +76,8 @@ export const CAMPANHAS = [
   {
     codigo: "IR-W",
     // Título do quadro no "Resumo para o núcleo" da aba de tráfego.
-    tituloNoResumo: "IR - WhatsApp (Novo Número)",
-    nome: "Tema 324/TNU — WhatsApp",
+    tituloNoResumo: process.env.DEMO_MODE === "true" ? "Campanha B" : "IR - WhatsApp (Novo Número)",
+    nome: process.env.DEMO_MODE === "true" ? "Campanha B, Relacionamento" : "Tema 324/TNU — WhatsApp",
     aliases: ["IR-W", "IRW"],
     pipelineId: 14334824,
     etapas: {
@@ -97,8 +97,8 @@ export const CAMPANHAS = [
   {
     codigo: "REA-Q",
     // Título do quadro no "Resumo para o núcleo" da aba de tráfego.
-    tituloNoResumo: "Reajuste",
-    nome: "Reajuste abusivo — Questionário",
+    tituloNoResumo: process.env.DEMO_MODE === "true" ? "Campanha C" : "Reajuste",
+    nome: process.env.DEMO_MODE === "true" ? "Campanha C, Serviços" : "Reajuste abusivo — Questionário",
     aliases: ["REA-Q", "REAQ"],
     pipelineId: 14334420,
     etapas: {

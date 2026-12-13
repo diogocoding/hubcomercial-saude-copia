@@ -3,16 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex, nofollow">
-<title>Hub Comercial | Analytics de CRM</title>
+<meta name="robots" content="index, follow">
+<title>Nexo Comercial | Inteligência de CRM</title>
+<meta name="description" content="Demonstração interativa de inteligência comercial, análise de funil e gestão de leads.">
+<meta property="og:title" content="Nexo Comercial | Inteligência de CRM">
+<meta property="og:description" content="Explore um painel de CRM com dados fictícios e funcionalidades interativas.">
 <link rel="icon" href="icones/icone.svg" sizes="any" type="image/svg+xml">
-<!-- O painel fica atrás do Cloudflare Access: sem "use-credentials" o navegador
-     busca o manifesto sem a sessão e recebe a tela de login no lugar dele. -->
-<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#12131b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Hub Saúde">
+<meta name="apple-mobile-web-app-title" content="Nexo Comercial">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -24,13 +25,13 @@
   <header class="border-b border-line bg-surface overflow-hidden">
     <div class="max-w-[1400px] mx-auto px-5 md:px-10 py-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
       <div class="flex items-center gap-4">
-        <svg class="h-11 w-11 shrink-0" viewBox="0 0 64 64" role="img" aria-label="Hub Comercial">
+        <svg class="h-11 w-11 shrink-0" viewBox="0 0 64 64" role="img" aria-label="Nexo Comercial">
           <rect x="2" y="2" width="60" height="60" rx="14" fill="#1b1d28" stroke="#b6923f" stroke-width="2"/>
-          <text x="32" y="41" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="700" fill="#e6c983">HC</text>
+          <text x="32" y="41" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="700" fill="#e6c983">NC</text>
         </svg>
         <div class="border-l border-gold/30 pl-4">
-          <h1 class="font-serif text-[17px] font-normal text-ink leading-none uppercase tracking-[0.22em]">Hub Comercial</h1>
-          <p class="text-[9px] text-inkdim uppercase tracking-[0.5em] mt-1.5">Analytics de CRM</p>
+          <h1 class="font-serif text-[17px] font-normal text-ink leading-none uppercase tracking-[0.22em]">Nexo Comercial</h1>
+          <p class="text-[9px] text-inkdim uppercase tracking-[0.5em] mt-1.5">Inteligência de CRM</p>
           <p class="rotulo mt-2 text-goldbright/90">Indicadores e inteligência comercial</p>
         </div>
       </div>
@@ -46,6 +47,8 @@
       </div>
     </div>
   </header>
+
+  <div class="border-b border-gold/30 bg-gold/5 px-5 md:px-10 py-2 text-center text-xs text-inkdim"><strong class="text-goldbright">AMBIENTE DE DEMONSTRAÇÃO</strong> · Dados fictícios. Alterações são temporárias e afetam somente o simulador compartilhado.</div>
 
   <!-- Avisos -->
   <div class="max-w-[1400px] mx-auto px-5 md:px-10 pt-5 space-y-2">
