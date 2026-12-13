@@ -26,6 +26,19 @@ A aplicação está publicada no Render. Você pode navegar pelo painel, consult
 
 O Nexo Comercial demonstra como dados de movimentação comercial podem ser organizados em indicadores operacionais e análises de acompanhamento. O projeto reúne interface web, API própria e um simulador de CRM para permitir a exploração sem credenciais ou serviços externos.
 
+
+### Capturas da demonstração
+
+As imagens abaixo foram capturadas diretamente da versão pública do Nexo Comercial e mostram telas reais do ambiente de demonstração.
+
+| Visão geral do painel | Tráfego e campanhas |
+|---|---|
+| ![Dashboard do Nexo Comercial](docs/images/01-dashboard.webp) | ![Análise de tráfego e campanhas](docs/images/02-campanhas.webp) |
+
+| Base de leads | Ficha de lead fictícia |
+|---|---|
+| ![Base de leads](docs/images/03-leads.webp) | ![Detalhes de uma ficha de lead fictícia](docs/images/04-ficha-lead.webp) |
+
 ### Funcionalidades
 
 - Visão consolidada de desempenho comercial.
