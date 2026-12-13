@@ -1,4 +1,4 @@
-// Interface do Hub Comercial.
+// Interface do Nexo Comercial.
 //
 // A interface chama /api no próprio domínio. O Worker do Cloudflare repassa a
 // chamada ao servidor; nenhum token ou endereço do servidor fica neste arquivo.
@@ -1127,7 +1127,7 @@ function historicoEmHTML(cabecalho, linhas, inicio, fim) {
 </head>
 <body>
   <h1>Histórico completo de movimentações</h1>
-  <p class="sub">Hub Comercial · Analytics de CRM · Período: ${inicio} a ${fim} · Gerado em ${new Date().toLocaleString("pt-BR")}</p>
+  <p class="sub">Nexo Comercial · Analytics de CRM · Período: ${inicio} a ${fim} · Gerado em ${new Date().toLocaleString("pt-BR")}</p>
   <input type="search" id="filtro" placeholder="Filtrar por nome, etapa, campanha" aria-label="Filtrar">
   <div class="rolagem">
     <table>
