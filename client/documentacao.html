@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Metodologia de cálculo | Hub Comercial</title>
+<link rel="icon" href="icones/icone.svg" sizes="any" type="image/svg+xml">
+<!-- O painel fica atrás do Cloudflare Access: sem "use-credentials" o navegador
+     busca o manifesto sem a sessão e recebe a tela de login no lugar dele. -->
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<meta name="theme-color" content="#12131b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hub Saúde">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<script src="tema.js"></script>
+</head>
+<body class="bg-bg text-ink font-sans antialiased">
+<main class="max-w-3xl mx-auto px-5 md:px-8 py-10 text-sm leading-relaxed">
+
+  <p class="rotulo">Hub Comercial · Analytics de CRM</p>
+  <h1 class="font-serif text-2xl font-semibold mt-2">Metodologia de cálculo dos indicadores</h1>
+  <p class="text-inkdim mt-2">Hub Comercial. Este documento descreve a origem dos dados, as regras de contagem e as limitações de cada indicador exibido no painel.</p>
+  <p class="mt-3"><a href="/" class="underline decoration-dotted text-goldbright">Voltar ao painel</a></p>
+
+  <h2 class="titulo-secao mt-10 mb-3">1. Origem dos dados</h2>
+  <p>O painel consulta a API do Kommo a cada atualização e utiliza três fontes:</p>
+  <ul class="list-disc pl-5 mt-2 space-y-1 text-inkdim">
+    <li><span class="text-ink">Leads</span> dos três funis das campanhas (IR-Q, IR-W e REA-Q), com etapa atual, etiquetas, datas de criação e de última atualização e motivo de perda.</li>
+    <li><span class="text-ink">Contatos</span> vinculados aos leads, de onde vêm nome e telefone.</li>
+    <li><span class="text-ink">Eventos de mudança de etapa</span> ocorridos dentro do período selecionado.</li>
+  </ul>
+  <p class="mt-3">Nenhum dado é gravado pelo painel no Kommo. A consulta é somente de leitura.</p>
+
+  <h2 class="titulo-secao mt-10 mb-3">2. Regras gerais</h2>
+  <ul class="list-disc pl-5 space-y-2 text-inkdim">
+    <li><span class="text-ink">Período.</span> Do primeiro instante da data inicial ao último da data final, no fuso de Recife (UTC−3).</li>
+    <li><span class="text-ink">Campanha.</span> Cada lead pertence à campanha do funil em que se encontra no momento da consulta.</li>
+    <li><span class="text-ink">Duplicidade.</span> Dois leads com o mesmo telefone na mesma campanha são tratados como a mesma pessoa; permanece o de criação mais recente. O telefone é comparado sem pontuação, sem o +55 e com o nono dígito dos celulares, então (10) 9000-0001 e (10) 99000-0001 contam como o mesmo número. A mesma pessoa pode constar em campanhas diferentes. Pessoas com números realmente diferentes não são unidas, mesmo com o mesmo nome. Quando a mesma pessoa tem leads em campanhas diferentes, a busca e a ficha avisam ("mesma pessoa também em IR-Q"), com link para o outro lead; as contagens continuam separadas por campanha.</li>
+    <li><span class="text-ink">Origem: campanha, conjunto e anúncio.</span> O painel lê primeiro o campo configurado em CAMPOS, no server/config.js. Se ele vier vazio, tenta outros campos de lead com o mesmo nome (ignorando acento, maiúsculas e o prefixo "IR:" ou "REA:", como em "REA: Campanha Meta") e, por último, as UTMs que o Kommo grava nos leads de anúncio de WhatsApp. Isso cobre o caso de um campo ter sido recriado, ou de a automação ter passado a gravar em um campo novo, com outro ID. Quando a campanha continua aparecendo como "(não informado)", a rota /api/diagnostico/origem mostra, dia a dia, quantos leads chegaram sem campanha e em quais campos do Kommo a informação está.</li>
+    <li><span class="text-ink">Leads fora da base.</span> Eventos de leads excluídos, mesclados ou descartados por duplicidade não entram nos indicadores. O painel informa a quantidade.</li>
+    <li><span class="text-ink">Taxa sem base de cálculo.</span> Quando o denominador é zero, a taxa é exibida como traço, e não como 0%.</li>
+    <li><span class="text-ink">Criação do lead.</span> O Kommo não gera evento de mudança de etapa quando o lead é criado. A etapa em que o lead nasceu é deduzida da origem do seu primeiro evento; sem eventos, é a etapa atual.</li>
+  </ul>
+
+  <h2 class="titulo-secao mt-10 mb-3">3. Indicadores de volume</h2>
+  <div class="border border-line overflow-x-auto">
+    <table class="w-full text-xs">
+      <thead class="bg-surface text-left"><tr class="rotulo"><th class="px-3 py-2 font-semibold">Indicador</th><th class="px-3 py-2 font-semibold">Regra</th></tr></thead>
+      <tbody class="divide-y divide-line text-inkdim">
+        <tr><td class="px-3 py-2 text-ink">Leads recebidos</td><td class="px-3 py-2">Leads criados dentro do período.</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Leads recebidos sem abordagem</td><td class="px-3 py-2">Leads criados no período que não têm evento de mensagem de saída desde a criação, seja enviado pela equipe ou pela automação. Leads atualmente em Desqualificado ficam fora. O filtro de campanha e o SDR do lead são aplicados ao detalhamento.</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Leads contatados</td><td class="px-3 py-2">Leads que entraram em Contato Iniciado no período, ou que pularam essa coluna: foram de Contato Inicial, ou foram criados, direto numa etapa mais adiante (exceto Desqualificado).</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Com primeira resposta</td><td class="px-3 py-2">Leads que entraram em Em Qualificação no período, ou que pularam essa coluna: foram de Contato Inicial ou Contato Iniciado, ou foram criados, direto numa etapa mais adiante, como Lead Qualificado ou Agendado (exceto Desqualificado).</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Qualificados</td><td class="px-3 py-2">Leads que entraram em Lead Qualificado no período. Como a coluna é de passagem, também conta quem foi movido diretamente de uma etapa anterior à qualificação para Em Agendamento ou Agendado.</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Qualificados sem agendamento</td><td class="px-3 py-2">Qualificados no período que não entraram em Agendado depois da qualificação, dentro do período.</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Reuniões marcadas</td><td class="px-3 py-2">Entradas em Agendado no período. É uma contagem de agendamentos: o mesmo lead conta mais de uma vez se foi reagendado. São remarcações as entradas vindas de Remarcação e a segunda entrada em diante do mesmo lead.</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Reuniões realizadas</td><td class="px-3 py-2">Saídas de Agendado ocorridas no período em que a reunião aconteceu, conforme o campo "Situação da reunião". Sem o campo, contam as saídas para Reunião Realizada, Protocolo Farmer, Reaquecimento ou Fechado; a saída para Desqualificado conta somente se o lead tiver a etiqueta REUNIAO_REALIZADA.</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Não realizadas</td><td class="px-3 py-2">Saídas de Agendado para Remarcação, quando o agendamento também ocorreu no período. Reúne ausências e pedidos de remarcação; a separação depende da etiqueta NO_SHOW (seção 6).</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Reuniões em aberto</td><td class="px-3 py-2">Leads agendados no período que continuam na coluna Agendado no momento da consulta.</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Remarcações recuperadas</td><td class="px-3 py-2">Movimentações de Remarcação para Agendado no período. "Recuperadas e realizadas" são as que, em seguida, tiveram a reunião realizada.</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Contratos fechados</td><td class="px-3 py-2">Leads que entraram em Fechado no período.</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Desqualificados</td><td class="px-3 py-2">Leads que entraram em Desqualificado / Não Fechado (a coluna final "Venda perdida" do Kommo) no período. Também contam as colunas de descarte criadas pela equipe nos funis, como "Sem interesse" e "Desqualificado"; nesse caso, sem motivo de perda registrado, o nome da coluna vira o motivo. O motivo vem do campo de motivo configurado ou, na falta dele, do motivo de perda nativo do Kommo. As perdas são divididas pelo motivo: as com motivo de desinteresse ou desistência (Sem interesse, Orçamento insuficiente, Fechou com outro escritório, Parou de responder, Não aceitou condições, Considerou os honorários elevados, Não percebeu urgência/benefício, Não gostou do atendimento, Demora ou falha no retorno do escritório, Desistiu após reunião, Preferiu não ajuizar, Opt-out/bloqueio) vão para o cartão Sem interesse; as demais, inclusive Motivo indefinido, Outro e perda sem motivo, ficam em Desqualificados.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="titulo-secao mt-10 mb-3">4. Taxas</h2>
+  <div class="border border-line overflow-x-auto">
+    <table class="w-full text-xs">
+      <thead class="bg-surface text-left"><tr class="rotulo"><th class="px-3 py-2 font-semibold">Taxa</th><th class="px-3 py-2 font-semibold">Cálculo</th></tr></thead>
+      <tbody class="divide-y divide-line text-inkdim">
+        <tr><td class="px-3 py-2 text-ink">Qualificação</td><td class="px-3 py-2">Qualificados ÷ Leads recebidos</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Qualificado para agendado</td><td class="px-3 py-2">Qualificados no período que agendaram ÷ Qualificados no período</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Comparecimento</td><td class="px-3 py-2">Reuniões realizadas cujo agendamento ocorreu no período ÷ Reuniões marcadas</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Remarcação recuperada</td><td class="px-3 py-2">Remarcações recuperadas ÷ Entradas em Remarcação</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Reunião para fechamento</td><td class="px-3 py-2">Contratos fechados ÷ Reuniões realizadas</td></tr>
+        <tr><td class="px-3 py-2 text-ink">Conversão final</td><td class="px-3 py-2">Contratos fechados ÷ Leads recebidos</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-3 text-inkdim">As taxas de qualificação, de reunião para fechamento e de conversão final relacionam fatos ocorridos no mesmo período, e não o mesmo grupo de leads. Um contrato fechado neste mês pode vir de um lead recebido no mês anterior. Em períodos curtos essas taxas oscilam mais e podem superar 100%. Para avaliar uma campanha, recomenda-se um período de pelo menos um mês.</p>
+  <p class="mt-2 text-inkdim"><span class="text-ink">Reunião realizada.</span> O desfecho de cada reunião é definido pelo campo "Situação da reunião" do lead. "Realizada" conta como reunião realizada; "No-show (falta do cliente)", "Cancelada pelo cliente" e "Falha interna do escritório" contam como não realizada. Quando o campo está vazio, ou traz "Agendada", "Confirmada" ou "Remarcada", que não dizem se a reunião aconteceu, vale a movimentação entre colunas: saída de Agendado para Reunião Realizada, Protocolo Farmer, Reaquecimento ou Fechado é reunião realizada; saída para Remarcação é reunião não realizada. Como o campo guarda apenas a situação mais recente, ele decide somente a última saída de Agendado de cada lead; as anteriores seguem a movimentação. A seção "Perdas e registros" informa quantos desfechos foram definidos pelo campo e quantos divergem da movimentação.</p>
+  <p class="mt-2 text-inkdim">As taxas de comparecimento e de não realização consideram apenas desfechos de reuniões marcadas dentro do período. Sem essa regra, a ausência de um lead agendado no mês anterior entraria na taxa deste mês sem ter entrado na base. Enquanto houver reuniões em aberto, essas duas taxas ainda podem mudar.</p>
+
+  <h2 class="titulo-secao mt-10 mb-3">5. Tempos de atendimento</h2>
+  <ul class="list-disc pl-5 space-y-1 text-inkdim">
+    <li><span class="text-ink">Da entrada à primeira mensagem:</span> da criação do lead até a mudança para Contato Iniciado, para leads criados no período.</li>
+    <li><span class="text-ink">Até a primeira resposta:</span> da entrada em Contato Iniciado até a entrada em Em Qualificação. Leads que pularam uma dessas colunas não entram na medição de tempo, porque o Kommo não registra o instante do contato ou da resposta que não passou pela coluna.</li>
+    <li><span class="text-ink">Da qualificação ao agendamento:</span> da qualificação até a primeira entrada em Agendado.</li>
+  </ul>
+  <p class="mt-3 text-inkdim">Os três tempos são medidos em horas úteis: segunda a sexta, das 8h às 18h, no horário operacional. O que acontece fora do expediente não conta; um lead que chega na sexta às 19h e é atendido na segunda às 9h soma uma hora. O sábado não entra na conta, porque o atendimento nesse dia é eventual, e feriados não são descontados. O painel exibe a mediana, menos sensível a casos extremos, e a média, e informa também a mediana em tempo corrido, para referência.</p>
+  <p class="mt-2 text-inkdim">O tempo médio em cada etapa e o alerta de leads parados continuam em dias corridos.</p>
+
+  <h2 class="titulo-secao mt-10 mb-3">6. Indicadores baseados em etiquetas</h2>
+  <p>Parte das informações do protocolo não está na coluna em que o lead se encontra, e sim em etiquetas aplicadas pela automação:</p>
+  <ul class="list-disc pl-5 mt-2 space-y-1 text-inkdim">
+    <li><span class="text-ink font-mono text-xs">CONFIRMOU_REUNIAO</span>: reuniões confirmadas, entre os leads com reunião marcada no período.</li>
+    <li><span class="text-ink font-mono text-xs">NO_SHOW</span>: ausências, entre as reuniões não realizadas.</li>
+    <li><span class="text-ink font-mono text-xs">PROPOSTA_ENVIADA</span>: propostas enviadas, entre os leads que entraram no Protocolo Farmer no período.</li>
+    <li><span class="text-ink font-mono text-xs">TINTIN_QUALIFICADO_ENVIADO</span> e <span class="text-ink font-mono text-xs">TINTIN_FECHADO_ENVIADO</span>: eventos enviados ao TinTin/Meta.</li>
+  </ul>
+  <p class="mt-3 text-inkdim">Limitação: a etiqueta reflete a situação atual do lead, sem data. Um lead que faltou a uma reunião e compareceu à seguinte mantém a etiqueta NO_SHOW. Quando nenhum lead da base possui a etiqueta, o painel informa "etiqueta ainda não utilizada" em vez de exibir zero.</p>
+
+  <h2 class="titulo-secao mt-10 mb-3">7. Funil, conversão entre etapas e pendências</h2>
+  <ul class="list-disc pl-5 space-y-2 text-inkdim">
+    <li><span class="text-ink">Evolução dos leads ao longo das etapas.</span> Leads únicos que entraram em cada etapa no período, com uma linha por campanha ou uma linha unificada. O mesmo lead conta em todas as etapas por que passou. Como Remarcação, Reaquecimento e Desqualificado são desvios do caminho principal, a linha não é necessariamente decrescente.</li>
+    <li><span class="text-ink">Volume atual por etapa.</span> Situação da base no momento da consulta; não depende do período. O número de dias é a média desde a última atualização do lead no Kommo, que inclui qualquer alteração no registro, e não apenas mudanças de etapa.</li>
+    <li><span class="text-ink">Etapas-chave.</span> Dos leads que entraram na etapa de origem no período, quantos entraram na de destino depois, mesmo passando por etapas intermediárias.</li>
+    <li><span class="text-ink">Transições e destinos.</span> Leads únicos que fizeram cada movimentação direta, em percentual sobre os leads que saíram da etapa de origem. Um lead que saiu da mesma etapa para dois destinos conta nos dois; por isso a soma pode superar 100%.</li>
+    <li><span class="text-ink">Leads ativos sem movimentação.</span> Leads sem atualização há mais de 7 dias, exceto os que estão em Fechado, Desqualificado ou Reaquecimento.</li>
+  </ul>
+
+  <h2 class="titulo-secao mt-10 mb-3">8. Metas, comparação e responsáveis</h2>
+  <ul class="list-disc pl-5 space-y-2 text-inkdim">
+    <li><span class="text-ink">Metas do mês.</span> As barras do cabeçalho medem sempre o mês corrente, do dia 1 até hoje, somadas as três campanhas, independentemente do período selecionado no filtro. A meta de contratos fechados (25) foi definida em outubro de 2026. As metas de reuniões foram calculadas a partir dela com as taxas de agosto de 2026 registradas no protocolo: 93 reuniões realizadas (25 dividido por 26,9% de fechamento sobre reuniões realizadas) e 204 reuniões marcadas (93 dividido por 45,6% de comparecimento). O painel não acompanha faturamento, porque o valor recebido em cada mês depende da forma de pagamento e não está registrado no Kommo. As metas podem ser alteradas pelo próprio painel, em "Editar metas", no cabeçalho. Cada mês guarda as suas; um mês sem metas próprias usa as do último mês definido, e sem nenhuma definição valem as metas padrão acima. A janela sugere as metas de reuniões a partir da meta de contratos, pelas mesmas taxas de referência. Toda alteração fica no registro de alterações, com o autor e os valores anteriores.</li>
+    <li><span class="text-ink">Comparação com o período anterior.</span> Cada indicador é comparado com as mesmas datas do mês anterior: 16 a 30 de setembro é comparado com 16 a 30 de agosto, e um mês inteiro com o mês anterior inteiro. Quando o dia não existe no mês anterior, usa-se o último dia dele. As datas usadas aparecem abaixo dos indicadores. Os dois períodos podem ter quantidades diferentes de dias úteis, o que pesa mais em intervalos curtos. Quando o período anterior tem valor zero, o percentual não é calculado.</li>
+    <li><span class="text-ink">Desempenho por responsável.</span> Os leads são agrupados pelo nome gravado nos campos "SDR responsável", "Closer responsável" e "Farmer responsável", e cada grupo é calculado com as mesmas regras do funil. Leads sem o campo preenchido não entram. Nomes escritos de formas diferentes são tratados como pessoas diferentes.</li>
+    <li><span class="text-ink">Substatus do Farmer e situação da reunião.</span> Lidos dos campos de seleção de mesmo nome. Refletem a situação atual do lead: o substatus, entre os leads que estão agora no Protocolo Farmer; a situação da reunião, entre os leads com reunião marcada no período.</li>
+    <li><span class="text-ink">Funil lado a lado.</span> Mostra, por campanha, leads recebidos, qualificados, reuniões marcadas, realizadas e contratos fechados, com o percentual em relação ao marco anterior.</li>
+  </ul>
+
+  <h2 class="titulo-secao mt-10 mb-3">9. Correção de movimentações indevidas</h2>
+  <p class="text-inkdim">O Kommo não permite excluir nem editar eventos do histórico. Quando um lead é movido por engano, o painel permite excluir o evento do cálculo ou ajustar a etapa e o horário considerados. As marcações ficam armazenadas fora do Kommo, registram o usuário e a data, podem ser revertidas e são aplicadas antes de cada cálculo. A exportação do histórico completo mantém os eventos excluídos, sinalizados, para auditoria.</p>
+  <p class="text-inkdim mt-2">O usuário é identificado pelo login no Cloudflare Access (conta Google ou código enviado por e-mail); o e-mail é informado ao servidor pelo Worker, e não pelo navegador. A tela de correção e a ficha do lead mostram quem fez cada exclusão ou correção, quando e com que motivo. O "Registro de alterações", no topo do painel, lista em ordem cronológica as exclusões, correções, reversões e alterações nas semanas de tráfego feitas a partir de 05/10/2026; uma reversão não apaga a linha anterior, é anotada como uma nova. As movimentações feitas dentro do Kommo não são atribuídas a pessoas, porque a equipe compartilha uma única conta do Kommo.</p>
+
+  <h2 class="titulo-secao mt-10 mb-3">10. Tráfego e campanhas</h2>
+  <ul class="list-disc pl-5 space-y-2 text-inkdim">
+    <li><span class="text-ink">Origem.</span> Campanha Meta, conjunto de anúncios e anúncio são lidos dos campos de mesmo nome no lead. Leads sem esses campos preenchidos aparecem como "(não informado)", e o painel informa quantos são.</li>
+    <li><span class="text-ink">Tráfego por campanha do Meta.</span> Na aba "Tráfego e campanhas", a tabela por campanha mostra, para cada campanha do Meta, os leads, os qualificados, os leads com reunião marcada, com reunião realizada e com contrato fechado. Com a opção "Somente leads que chegaram no período, acompanhados até hoje" marcada, que é o padrão, todas as colunas se referem aos mesmos leads: os criados entre as datas do filtro. As movimentações desses leads são consideradas até a data atual, mesmo depois do fim do período, para que um lead que chegou numa semana e fechou contrato na seguinte apareça como fechado na semana em que chegou. Leads de períodos anteriores não entram. As semanas salvas guardam o orçamento, as decisões e as observações; os números dos leads de cada semana são recalculados sempre que a semana é consultada, comparada, somada ou exportada, também acompanhados até a data atual. No relatório semanal, a seção de atividade da equipe conta tudo o que aconteceu entre as datas, e a seção de origem dos leads conta só os que chegaram no período. Reunião realizada segue as mesmas regras dos indicadores do funil. A coluna Investido traz o valor gasto no Meta no período, associado pelo nome da campanha, quando a integração com o Meta está configurada.</li>
+    <li><span class="text-ink">Origem dos leads de WhatsApp.</span> Os campos Campanha Meta, Conjunto de anúncios e Anúncio, preenchidos pelo Make nos leads de formulário, têm prioridade. Quando estão vazios, o painel usa os parâmetros de rastreamento (UTM) que o Kommo grava nos leads vindos de anúncio de clique para o WhatsApp: utm_campaign como campanha, utm_term como conjunto e utm_content como anúncio. Leads do IR-W sem nenhum desses dados aparecem como "WhatsApp (anúncio não rastreado)".</li>
+    <li><span class="text-ink">Acontecimentos do dia.</span> Lista, em ordem de horário, das movimentações de um dia que marcam reunião (entrada em Agendado, separando o primeiro agendamento do reagendamento), registram o desfecho da reunião (saída de Agendado, realizada ou não realizada, pelas mesmas regras do campo "Situação da reunião" e da movimentação), levam o lead a Remarcação por outro caminho ou fecham contrato (entrada em Fechado). A lista é gerada no mesmo cálculo dos cartões, por isso as reuniões marcadas, as realizadas e os contratos batem com eles para o mesmo dia. A exceção são as não realizadas: a lista mostra todas as do dia, inclusive de reuniões marcadas em dias anteriores, enquanto o cartão conta só as de reuniões marcadas dentro do período. O responsável exibido é o SDR, nos agendamentos, e o closer, nos desfechos e contratos, conforme os campos do lead.</li>
+    <li><span class="text-ink">Mural.</span> Página para exibição contínua em uma tela da sala, no endereço <code>/mural</code>. Mostra sempre o mês corrente, do dia 1 até hoje, em até três telas que se alternam: o resumo (metas, indicadores, campanhas e leads por etapa), a evolução dos leads ao longo das etapas e o mapa de leads por estado. O traço vertical em cada meta marca o ritmo esperado para o dia, proporcional aos dias corridos do mês. Por padrão o mural conta o mês inteiro. Em "Ajustar" é possível escolher uma data de início dentro do mês: o mural passa a contar só a partir dela, e cada meta fica proporcional aos dias contados (meta do mês multiplicada pelos dias da data escolhida até o fim do mês, divididos pelos dias do mês, arredondada); o ritmo esperado também passa a contar a partir dessa data. A escolha fica gravada no aparelho e deixa de valer sozinha na virada do mês. Em "Ajustar", escolhe-se quais blocos aparecem, o tempo de cada tela e se o gráfico de evolução inclui, à direita de uma divisória, os desvios do caminho principal (Remarcação, Reaquecimento e Desqualificado); a escolha fica gravada no navegador daquele aparelho. A fileira de indicadores da primeira tela traz Leads no mês, Qualificados e três taxas, calculadas como na seção 4 sobre o mês corrente: Comparecimento, Reunião para fechamento (no mural, "Fechamento") e Conversão final. As contagens de reuniões e de contratos ficam nas metas; se o bloco de metas for desligado, a fileira passa a exibir essas contagens no lugar das taxas. O cartão "Reuniões de hoje" conta os leads cujo campo "Data da Reunião" cai no dia corrente, exceto os desqualificados. A etapa atual do lead indica a situação da reunião: em Agendado, ainda vai acontecer (ou, se o horário já passou, está sem desfecho lançado); em Reunião Realizada, Protocolo Farmer, Reaquecimento ou Fechado, foi realizada; em Remarcação, não foi realizada. O cartão informa o horário da próxima entre as que estão em Agendado. Quando o total de contratos fechados do mês aumenta entre duas atualizações, o mural exibe uma comemoração em tela cheia; quando aumenta o total de reuniões marcadas ou de reuniões realizadas, exibe um aviso discreto para cada caso. O som é opcional e só é liberado pelo navegador depois de um clique na página. O mural confere os números a cada minuto e exibe apenas totais; a barra no rodapé mostra quanto falta para a próxima conferência, sem nome ou telefone de lead.</li>
+    <li><span class="text-ink">Busca e ficha do lead.</span> A busca localiza leads dos três funis por nome, telefone, título no Kommo ou ID. A ficha reúne os dados atuais do lead, a origem de marketing, os responsáveis, todos os campos preenchidos no Kommo e o histórico de mudanças de etapa. O estado provável é uma estimativa pelo DDD do telefone: indica onde a linha foi habilitada, não necessariamente onde a pessoa mora.</li>
+    <li><span class="text-ink">Campanha IR-W.</span> No anúncio que abre o WhatsApp, o lead chega como uma conversa e o anúncio de origem não fica registrado. Os leads dessa campanha sem origem preenchida aparecem como "WhatsApp (anúncio não rastreado)" e não entram na contagem de leads sem origem. A campanha continua separada das demais em todos os indicadores. Se os campos de origem passarem a ser preenchidos, o valor preenchido prevalece.</li>
+    <li><span class="text-ink">Leads considerados.</span> Com a opção "somente leads criados no período", entram os leads criados no intervalo, que é a leitura adequada para avaliar uma campanha. Sem a opção, entram todos os leads com movimentação no período.</li>
+    <li><span class="text-ink">Contagens por grupo.</span> Qualificados, reuniões, Farmer e fechados contam os leads do grupo que passaram por cada etapa dentro do período. A qualificação segue a mesma regra da seção 3.</li>
+    <li><span class="text-ink">Pré-qualificados pelo questionário.</span> Na aba "Tráfego e campanhas", a seção de pré-qualificados classifica os leads pelas respostas do questionário gravadas nos campos do lead no Kommo, sem depender de contato da equipe. Não é a mesma contagem de "Qualificados", que continua sendo só o lead que entrou em Lead Qualificado. Leads considerados e período seguem o filtro da aba. Reajuste: plano Empresarial/CNPJ ou Familiar e mensalidade acima de R$ 2.000; a informação sobre aumento recente é apresentada à parte, entre os pré-qualificados, e não decide a qualificação. IR: resposta "sim" sobre filho com deficiência e sobre escola particular, e mensalidade acima de R$ 950. A mensalidade pode ser um valor digitado ou uma faixa; um valor de R$ 950 ou menos não atende, e uma faixa que contém o limite, como R$ 900 a R$ 1.500, deixa o lead como pendente. Cada lead recebe uma situação: pré-qualificado (todos os critérios atendidos), não qualificado (algum critério claramente não atendido), pendente (nenhuma falha, mas com faixa que cruza o limite, resposta não reconhecida ou critério sem resposta) ou sem respostas (nenhum critério respondido, como acontece com leads de conversa de WhatsApp). "Pré-qualificados em triagem" são os pré-qualificados que a equipe ainda não qualificou nem descartou, ou seja, que continuam em Contato Inicial, Contato Iniciado ou Em Qualificação. Os campos do Kommo são localizados pelo ID ou pelo nome, conforme a configuração do servidor, e a seção informa qual campo leu em cada campanha. A pré-qualificação é calculada na hora, a partir das respostas atuais do lead, e não é guardada nas semanas salvas. A seção pode ser baixada em imagem (PNG) ou em HTML; os dois arquivos trazem o período, a campanha e o agrupamento usados na consulta (e não os que estiverem na tela no momento do clique), o critério de cada campanha e um aviso quando algum campo do questionário não foi encontrado no Kommo. Nas listas, na busca e na ficha, o lead pré-qualificado leva a etiqueta (pré) ao lado do nome: verde enquanto ele segue no funil e cinza e riscada se ele foi desqualificado ou perdido (o motivo "sem interesse" não risca). A etiqueta usa a mesma regra de pré-qualificação, com os campos do questionário escolhidos pelos 400 leads mais recentes de cada campanha, e não vai para os arquivos baixados.</li>
+    <li><span class="text-ink">Região e estado.</span> Deduzidos do DDD do telefone. Telefones em formato não reconhecido ficam sem região.</li>
+    <li><span class="text-ink">Engajamento por etapa.</span> Percentual, ou quantidade, de leads de cada grupo que alcançou Contato Iniciado, qualificação, Agendado, Protocolo Farmer e Fechado.</li>
+    <li><span class="text-ink">Semana salva.</span> Guarda a análise do período como estava no momento em que foi salva, além do orçamento, das decisões e das observações. Salvar novamente a mesma semana atualiza a análise e preserva o restante.</li>
+    <li><span class="text-ink">Custo.</span> Há duas fontes, por anúncio e conjunto, em cada semana salva. A primeira é o valor investido importado do Meta, que é o que foi efetivamente gasto no período. A segunda é o orçamento diário informado manualmente, multiplicado pelos dias da semana. Quando existe valor importado, é ele que entra no cálculo; o orçamento vale apenas para os grupos sem valor importado. Custo por lead, por qualificado e por contrato são sempre calculados, nunca digitados. O custo de uma semana não altera as demais.</li>
+    <li><span class="text-ink">Importação do Meta.</span> O valor investido é associado aos leads pelo nome: o anúncio e o conjunto gravados no lead, no Kommo, precisam ter o mesmo nome usado no Meta (diferenças de maiúsculas e de espaços são ignoradas). O investimento em anúncios sem lead associado na semana é listado à parte e não entra no custo por lead de nenhum grupo. A importação é feita sob demanda, por semana; reimportar atualiza os valores.</li>
+    <li><span class="text-ink">Soma de semanas.</span> As contagens são somadas e os percentuais recalculados sobre os totais. O custo só é apresentado quando todas as semanas somadas têm custo registrado.</li>
+  </ul>
+
+  <h2 class="titulo-secao mt-10 mb-3">11. Definições adotadas</h2>
+  <ul class="list-disc pl-5 space-y-1 text-inkdim">
+    <li><span class="text-ink">Contrato fechado.</span> O painel considera contrato fechado a entrada do lead na etapa Fechado. Não há indicador separado para a assinatura do contrato.</li>
+    <li><span class="text-ink">Expediente.</span> Segunda a sexta, das 8h às 18h, sem desconto de feriados.</li>
+    <li><span class="text-ink">Situação da reunião.</span> O campo do lead prevalece sobre a movimentação entre colunas, que permanece como reserva.</li>
+  </ul>
+
+  <footer class="mt-10 pt-4 border-t border-line text-[10px] text-inkfaint text-right">
+    Desenvolvido por <a href="https://github.com/diogocoding" target="_blank" rel="noopener" class="hover:text-inkdim">diogocoding</a>
+  </footer>
+
+</main>
+</body>
+</html>

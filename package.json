@@ -1,0 +1,16 @@
+{
+  "name": "hub-comercial-analytics",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Painel de analytics comercial integrado ao Kommo, com interface e Worker no Cloudflare e API no Render.",
+  "type": "module",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i estilos/entrada.css -o client/estilos.css --minify",
+    "deploy": "npm run build:css && wrangler deploy",
+    "test": "node --test worker/index.test.js && npm --prefix server test"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.19",
+    "wrangler": "^4"
+  }
+}

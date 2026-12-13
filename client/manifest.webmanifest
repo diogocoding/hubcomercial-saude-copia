@@ -1,0 +1,14 @@
+{
+  "name": "Hub Comercial, Analytics de CRM",
+  "short_name": "Hub CRM",
+  "description": "Painel de indicadores comerciais e análise de funil integrado ao Kommo CRM.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0c11",
+  "theme_color": "#12131b",
+  "icons": [
+    { "src": "icones/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

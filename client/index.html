@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Hub Comercial | Analytics de CRM</title>
+<link rel="icon" href="icones/icone.svg" sizes="any" type="image/svg+xml">
+<!-- O painel fica atrás do Cloudflare Access: sem "use-credentials" o navegador
+     busca o manifesto sem a sessão e recebe a tela de login no lugar dele. -->
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<meta name="theme-color" content="#12131b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hub Saúde">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<script src="tema.js"></script>
+</head>
+<body class="bg-bg text-ink font-sans antialiased min-h-screen">
+
+  <header class="border-b border-line bg-surface overflow-hidden">
+    <div class="max-w-[1400px] mx-auto px-5 md:px-10 py-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="flex items-center gap-4">
+        <svg class="h-11 w-11 shrink-0" viewBox="0 0 64 64" role="img" aria-label="Hub Comercial">
+          <rect x="2" y="2" width="60" height="60" rx="14" fill="#1b1d28" stroke="#b6923f" stroke-width="2"/>
+          <text x="32" y="41" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="700" fill="#e6c983">HC</text>
+        </svg>
+        <div class="border-l border-gold/30 pl-4">
+          <h1 class="font-serif text-[17px] font-normal text-ink leading-none uppercase tracking-[0.22em]">Hub Comercial</h1>
+          <p class="text-[9px] text-inkdim uppercase tracking-[0.5em] mt-1.5">Analytics de CRM</p>
+          <p class="rotulo mt-2 text-goldbright/90">Indicadores e inteligência comercial</p>
+        </div>
+      </div>
+      <div class="flex flex-col gap-3 md:items-end">
+        <div id="metas" class="flex flex-wrap gap-x-6 gap-y-2"></div>
+        <p class="text-xs text-inkdim">
+          Última atualização: <span id="ultimaAtualizacao" class="text-ink tabular">—</span>
+          <span class="text-inkfaint mx-1.5">|</span> atualização automática a cada 5 minutos
+          <span class="text-inkfaint mx-1.5">|</span> <button id="btnEditarMetas" type="button" class="underline decoration-dotted underline-offset-2 hover:text-goldbright">Editar metas</button>
+          <span class="text-inkfaint mx-1.5">|</span> <button id="btnTema" type="button" class="underline decoration-dotted underline-offset-2 hover:text-goldbright">Modo claro</button>
+        </p>
+        <p class="text-[11px] text-inkfaint" title="Conta usada no login. Fica registrada nas correções feitas pelo painel."><span id="usuarioLogado"></span></p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Avisos -->
+  <div class="max-w-[1400px] mx-auto px-5 md:px-10 pt-5 space-y-2">
+    <p id="avisoServidor" class="hidden border border-gold/30 bg-gold/5 text-goldbright text-xs px-4 py-2.5" role="status">
+      O servidor está sendo iniciado. A primeira consulta após um período sem uso pode levar cerca de um minuto.
+      Se passar disso, <a href="/api/acordar" target="_blank" rel="noopener" class="underline underline-offset-2 font-semibold">clique aqui para acordá-lo</a>: abre a página do servidor em outra aba; o painel carrega sozinho quando ele responder.
+    </p>
+    <p id="avisoErro" class="hidden border border-negativo/40 bg-negativo/10 text-ink text-xs px-4 py-2.5" role="alert"></p>
+    <div id="avisoMapeamento" class="hidden border border-gold/30 bg-gold/5 text-xs px-4 py-3">
+      <p class="text-goldbright font-semibold">Configuração do Kommo incompleta. Os indicadores abaixo podem estar parciais.</p>
+      <ul id="listaPendencias" class="mt-1.5 text-inkdim list-disc pl-5 space-y-0.5"></ul>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="max-w-[1400px] mx-auto px-5 md:px-10 pt-6 flex flex-col lg:flex-row justify-between lg:items-end gap-4">
+    <div>
+      <h2 class="font-serif text-xl font-semibold text-ink">Desempenho comercial por campanha</h2>
+      <p class="text-[13px] text-inkdim mt-1">Indicadores calculados a partir do histórico de movimentações dos leads no Kommo.</p>
+      <p class="text-xs text-inkdim mt-2 flex flex-wrap gap-x-4 gap-y-1">
+        <a href="/documentacao" target="_blank" rel="noopener" class="underline decoration-dotted hover:text-goldbright">Metodologia de cálculo</a>
+        <a href="/guia" target="_blank" rel="noopener" class="underline decoration-dotted hover:text-goldbright">Guia dos indicadores</a>
+        <a href="/mural" class="underline decoration-dotted hover:text-goldbright">Mural</a>
+        <button id="btnAbrirCorrecao" class="underline decoration-dotted hover:text-goldbright">Corrigir movimentação indevida</button>
+        <button id="btnAbrirRegistro" class="underline decoration-dotted hover:text-goldbright">Registro de alterações</button>
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 bg-surface p-1.5 border border-line text-sm">
+      <label class="sr-only" for="dataInicio">Data inicial</label>
+      <input type="date" id="dataInicio" class="bg-surface2 border border-line px-3 py-1.5 text-ink text-xs">
+      <span class="rotulo">a</span>
+      <label class="sr-only" for="dataFim">Data final</label>
+      <input type="date" id="dataFim" class="bg-surface2 border border-line px-3 py-1.5 text-ink text-xs">
+      <button id="btnFiltrar" class="ondula bg-gold hover:bg-goldbright text-bg font-bold px-5 py-1.5 text-xs uppercase tracking-wide">Aplicar</button>
+    </div>
+  </div>
+
+  <div class="max-w-[1400px] mx-auto px-5 md:px-10 mt-6 flex gap-1 border-b border-line" role="tablist">
+    <button id="abaBotaoFunil" role="tab" aria-selected="true" class="ondula px-4 py-2 text-xs font-bold uppercase tracking-wide border-b-2 aba-ativa">Funil de leads</button>
+    <button id="abaBotaoTrafego" role="tab" aria-selected="false" class="ondula px-4 py-2 text-xs font-bold uppercase tracking-wide border-b-2 border-transparent text-inkdim hover:text-ink">Tráfego e campanhas</button>
+    <button id="abaBotaoBase" role="tab" aria-selected="false" class="ondula px-4 py-2 text-xs font-bold uppercase tracking-wide border-b-2 border-transparent text-inkdim hover:text-ink">Base de leads</button>
+    <!-- Busca de lead -->
+    <div class="relative ml-auto self-center w-full max-w-[280px] mb-1.5">
+      <label class="sr-only" for="buscaLead">Buscar lead</label>
+      <input id="buscaLead" type="search" autocomplete="off" placeholder="Buscar lead: nome, telefone ou ID" class="w-full bg-surface2 border border-line focus:border-gold/60 outline-none px-3 py-1.5 text-xs text-ink placeholder:text-inkfaint">
+      <div id="resultadosDaBusca" class="hidden absolute right-0 top-full mt-1 w-[min(92vw,420px)] max-h-[60vh] overflow-y-auto bg-surface border border-line shadow-xl z-40 text-xs"></div>
+    </div>
+  </div>
+
+  <main class="max-w-[1400px] mx-auto px-5 md:px-10 mt-8 space-y-10 pb-16">
+   <div id="abaFunil" class="space-y-10">
+
+    <!-- Atalhos para as seções desta aba -->
+    <nav data-atalhos class="sticky top-0 z-20 bg-bg border-b border-line py-2 flex flex-wrap items-center gap-1" aria-label="Ir para uma seção desta aba">
+      <span class="rotulo mr-2">Ir para</span>
+      <button type="button" data-ir="tIndicadores" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">1. Indicadores</button>
+      <button type="button" data-ir="tAcontecimentos" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">2. Acontecimentos do dia</button>
+      <button type="button" data-ir="tEvolucao" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">3. Evolução</button>
+      <button type="button" data-ir="tTempos" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">4. Tempos</button>
+      <button type="button" data-ir="tPendencias" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">5. Pendências</button>
+      <button type="button" data-ir="tComparativo" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">6. Comparativo</button>
+      <button type="button" data-ir="tPessoas" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">7. Responsáveis</button>
+      <button type="button" data-ir="tFunil" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">8. Volume por etapa</button>
+      <button type="button" data-ir="tConversao" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">9. Conversão</button>
+      <button type="button" data-ir="tPerdas" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">10. Perdas</button>
+      <button type="button" data-ir="tRegistro" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">11. Leads movimentados</button>
+    </nav>
+
+    <!-- Seletor de campanha -->
+    <div>
+      <p class="rotulo mb-2">Campanha exibida</p>
+      <div id="seletorCampanha" class="flex flex-wrap gap-1 border-b border-line" role="tablist"></div>
+    </div>
+
+    <!-- 2. Indicadores -->
+    <section aria-labelledby="tIndicadores">
+      <h3 id="tIndicadores" class="titulo-secao mb-1">1. Indicadores do período</h3>
+      <p class="text-[11px] text-inkfaint mb-3">Clique em um número para ver os leads contados e a regra de cálculo.</p>
+      <div id="cartoes" class="grade grid-cols-2 lg:grid-cols-3"></div>
+      <p id="periodoAnterior" class="mt-2 text-[11px] text-inkfaint"></p>
+      <!-- Reuniões em aberto: em destaque, logo abaixo dos indicadores. -->
+      <div id="blocoEmAberto" class="hidden mt-4 border border-gold/50 bg-gold/[0.06]">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 border-b border-gold/25">
+          <p class="flex items-baseline gap-3">
+            <span id="totalEmAberto" class="font-serif text-2xl font-semibold tabular text-goldbright">0</span>
+            <span class="rotulo text-goldbright">Reuniões em aberto</span>
+          </p>
+          <button id="btnExportarEmAberto" class="self-start sm:self-auto border border-gold/40 hover:border-gold text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">CSV</button>
+        </div>
+        <p id="resumoEmAberto" class="px-4 pt-3 pb-2 text-[11px] leading-relaxed text-inkdim border-b border-gold/15"></p>
+        <div id="listaEmAberto" class="rolagem max-h-64 px-4 pb-3 pt-1 text-xs"></div>
+      </div>
+      <p id="avisoForaDaBase" class="hidden mt-2 text-[11px] text-inkdim"></p>
+
+      <!-- Leads recebidos sem abordagem -->
+      <div id="blocoLeadsSemAbordagem" class="hidden mt-4 border border-line bg-surface p-4">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div>
+            <p class="rotulo">Leads recebidos sem abordagem</p>
+            <p class="text-[11px] text-inkdim leading-relaxed max-w-2xl mt-1">Leads criados dentro do período selecionado que ainda não receberam nenhuma mensagem de saída, seja da equipe ou da automação. Leads atualmente em Desqualificado ficam fora. O filtro de campanha e o SDR podem ser ajustados abaixo.</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap shrink-0">
+            <label class="text-[11px] text-inkdim flex items-center gap-1.5">SDR do lead
+              <select id="sdrSemAbordagem" class="bg-surface2 border border-line px-2 py-1 text-ink text-[11px]"></select>
+            </label>
+            <button type="button" id="btnVerSemAbordagem" class="border border-line hover:border-gold text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">Ver leads</button>
+          </div>
+        </div>
+        <div id="corpoLeadsSemAbordagem" class="mt-3"><p class="text-[11px] text-inkdim">Carregando.</p></div>
+      </div>
+
+      <!-- Abordagens: leads para quem alguém da equipe enviou mensagem -->
+      <div id="blocoAbordagens" class="mt-4 border border-line bg-surface p-4">
+        <div class="flex flex-col sm:flex-row justify-between gap-3">
+          <div>
+            <p class="rotulo">Abordagens no período</p>
+            <p class="text-[11px] text-inkdim leading-relaxed max-w-2xl mt-1">Leads para quem a equipe enviou mensagem de chat, por dia. "Você (estimado)" são as mensagens com autor no Kommo mais as sem autor que não têm o rastro da automação por perto (provável mensagem sua pelo celular); "Automação" são as sem autor com esse rastro. Cada lead conta uma vez por dia, mesmo que a conversa seja antiga, e uma só vez no total do período. Segue as datas e a campanha escolhidas acima; para ver só ontem, escolha ontem nas duas datas.</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap shrink-0">
+            <label class="text-[11px] text-inkdim flex items-center gap-1.5">SDR do lead
+              <select id="sdrAbordagens" class="bg-surface2 border border-line px-2 py-1 text-ink text-[11px]"></select>
+            </label>
+            <label class="text-[11px] text-inkdim flex items-center gap-1.5">Mensagens de
+              <select id="quemAbordou" class="bg-surface2 border border-line px-2 py-1 text-ink text-[11px]"></select>
+            </label>
+            <button type="button" id="btnVerAbordados" class="border border-line hover:border-gold text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">Ver leads</button>
+            <button type="button" id="btnCsvAbordagens" class="border border-line hover:border-gold text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">Baixar CSV por dia</button>
+          </div>
+        </div>
+        <div id="corpoAbordagens" class="mt-3"><p class="text-[11px] text-inkdim">Carregando.</p></div>
+      </div>
+    </section>
+
+    <!-- Acontecimentos do dia -->
+    <section aria-labelledby="tAcontecimentos">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-1">
+        <h3 id="tAcontecimentos" class="titulo-secao">2. Acontecimentos do dia</h3>
+        <div class="flex items-center gap-1.5 text-xs">
+          <button id="btnDiaAnterior" type="button" class="border border-line px-2.5 py-1.5 text-inkdim hover:text-ink hover:border-gold/60" aria-label="Dia anterior">&lsaquo;</button>
+          <label class="sr-only" for="diaAcontecimentos">Dia</label>
+          <input type="date" id="diaAcontecimentos" class="bg-surface2 border border-line px-3 py-1.5 text-ink text-xs [color-scheme:dark]">
+          <button id="btnDiaSeguinte" type="button" class="border border-line px-2.5 py-1.5 text-inkdim hover:text-ink hover:border-gold/60 disabled:opacity-40 disabled:cursor-default" aria-label="Dia seguinte">&rsaquo;</button>
+          <button id="btnHojeAcontecimentos" type="button" class="border border-line px-3 py-1.5 text-inkdim hover:text-ink hover:border-gold/60">Hoje</button>
+        </div>
+      </div>
+      <p class="text-[11px] text-inkfaint mb-3">Agendamentos, reuniões e contratos registrados no Kommo no dia escolhido, em ordem de horário, pelas mesmas regras dos cartões. Reuniões não realizadas incluem as marcadas em dias anteriores. Clique no nome para abrir a ficha do lead.</p>
+      <div class="border border-line bg-[#0f1017]">
+        <p id="resumoAcontecimentos" class="px-4 py-3 text-xs text-inkdim border-b border-line"></p>
+        <ol id="listaAcontecimentos" class="divide-y divide-line max-h-[420px] overflow-y-auto"></ol>
+      </div>
+    </section>
+
+    <!-- Evolução -->
+    <section aria-labelledby="tEvolucao">
+      <div class="flex items-baseline justify-between mb-3 gap-3 flex-wrap">
+        <h3 id="tEvolucao" class="titulo-secao">3. Evolução dos leads ao longo das etapas</h3>
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="etapasEvolucao" class="bg-surface2 border border-line text-[11px] text-ink px-2 py-1" aria-label="Etapas exibidas"><option value="principal">Caminho principal</option><option value="todas">Todas as etapas</option></select>
+          <select id="modoEvolucao" class="bg-surface2 border border-line text-[11px] text-ink px-2 py-1" aria-label="Linhas do gráfico"><option value="separado">Uma linha por campanha</option><option value="unificado">Linha unificada</option></select>
+        </div>
+      </div>
+      <div class="border border-line p-5">
+        <p class="text-[11px] text-inkfaint mb-3">Leads que entraram em cada etapa no período. O caminho principal vai do contato inicial ao fechamento; a opção "Todas as etapas" acrescenta, à direita, os desvios (Remarcação, Reaquecimento e Desqualificado). A linha unificada segue a campanha selecionada acima. Clique em qualquer altura da coluna de uma etapa para ver os leads; com uma linha por campanha, escolha qual campanha abrir.</p>
+        <div id="graficoEvolucao"></div>
+      </div>
+    </section>
+
+    <!-- 4. Tempos -->
+    <section aria-labelledby="tTempos">
+      <h3 id="tTempos" class="titulo-secao mb-3">4. Tempos de atendimento</h3>
+      <div id="cartoesTempos" class="grade grid-cols-1 md:grid-cols-3"></div>
+      <p class="text-[11px] text-inkfaint mt-2">Horas úteis: segunda a sexta, das 8h às 18h. O que acontece fora do expediente não conta; feriados não são descontados.</p>
+    </section>
+
+    <!-- 7. Pendências -->
+    <section aria-labelledby="tPendencias">
+      <h3 id="tPendencias" class="titulo-secao mb-3">5. Pendências operacionais</h3>
+      <div class="border border-line">
+        <div class="bg-bg p-5">
+          <div class="flex items-center justify-between mb-1">
+            <p class="rotulo">Leads ativos sem movimentação há mais de 7 dias <span id="totalParados" class="text-goldbright ml-1">0</span></p>
+            <button id="btnExportarParados" class="border border-line hover:border-gold/60 text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">CSV</button>
+          </div>
+          <p class="text-[11px] text-inkfaint mb-3">Não inclui Fechado, Desqualificado e Reaquecimento.</p>
+          <div id="listaParados" class="rolagem max-h-72 pr-1 text-xs"></div>
+        </div>
+        <div class="bg-bg p-5 border-t border-line">
+          <div class="flex items-center justify-between gap-2 flex-wrap mb-1">
+            <p class="rotulo">Clientes aguardando resposta no chat <span id="totalSemResposta" class="text-goldbright ml-1">0</span></p>
+            <div class="flex items-center gap-2">
+              <select id="horasSemResposta" class="bg-surface2 border border-line px-2 py-1 text-ink text-[11px]">
+                <option value="1">Há mais de 1 hora</option>
+                <option value="2" selected>Há mais de 2 horas</option>
+                <option value="4">Há mais de 4 horas</option>
+                <option value="24">Há mais de 1 dia</option>
+              </select>
+              <button id="btnExportarSemResposta" class="border border-line hover:border-gold/60 text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">CSV</button>
+            </div>
+          </div>
+          <p class="text-[11px] text-inkfaint mb-3">Leads ativos cuja última mensagem no chat é do cliente, sem resposta da equipe nem de automação. Considera as mensagens dos últimos 14 dias; não inclui Fechado e Desqualificado. Clique no nome para abrir a ficha.</p>
+          <div id="listaSemResposta" class="rolagem max-h-72 pr-1 text-xs"></div>
+        </div>
+        <div class="bg-bg p-5 border-t border-line">
+          <div class="flex items-center justify-between gap-2 flex-wrap mb-1">
+            <p class="rotulo">Leads que chegaram fora dos funis do núcleo <span id="totalForaDosFunis" class="text-goldbright ml-1">0</span></p>
+            <div class="flex items-center gap-2">
+              <select id="diasForaDosFunis" class="bg-surface2 border border-line px-2 py-1 text-ink text-[11px]">
+                <option value="7">Últimos 7 dias</option>
+                <option value="30" selected>Últimos 30 dias</option>
+                <option value="90">Últimos 90 dias</option>
+              </select>
+              <button id="btnExportarForaDosFunis" class="border border-line hover:border-gold/60 text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">CSV</button>
+            </div>
+          </div>
+          <p id="notaForaDosFunis" class="text-[11px] text-inkfaint mb-3"></p>
+          <div id="listaForaDosFunis" class="rolagem max-h-96 pr-1 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. Comparativo -->
+    <section aria-labelledby="tComparativo">
+      <div class="flex items-baseline justify-between mb-3 gap-3 flex-wrap">
+        <h3 id="tComparativo" class="titulo-secao">6. Comparativo por campanha</h3>
+        <div class="flex items-center gap-2">
+          <select id="modoComparativo" class="bg-surface2 border border-line text-[11px] text-ink px-2 py-1" aria-label="Modo de exibição do comparativo"><option value="tabela">Tabela</option><option value="funil">Funil lado a lado</option><option value="grafico">Gráfico por indicador</option></select>
+          <button id="btnExportarComparativo" class="border border-line hover:border-gold/60 text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">Exportar CSV</button>
+        </div>
+      </div>
+      <div id="graficoComparativo" class="hidden border border-line p-5"></div>
+      <div id="tabelaComparativo" class="border border-line overflow-x-auto">
+        <table class="comparativo w-full text-sm">
+          <thead id="cabecalhoComparativo" class="bg-surface"></thead>
+          <tbody id="corpoComparativo">
+            <tr><td class="text-inkdim text-xs">Carregando.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Responsáveis -->
+    <section aria-labelledby="tPessoas">
+      <h3 id="tPessoas" class="titulo-secao mb-3">7. Desempenho por responsável</h3>
+      <div id="porPessoa" class="grid grid-cols-1 lg:grid-cols-2 gap-px bg-line border border-line"></div>
+      <p class="text-[11px] text-inkfaint mt-2">Agrupa os leads pelo nome gravado nos campos "SDR responsável", "Closer responsável" e "Farmer responsável". Leads sem o campo preenchido não entram. Na linha do SDR, os números acompanham os leads dele até o fechamento; "Em agend." conta quem passou por Em Agendamento no período; "Em agend. agora" é quem está nessa coluna neste momento, independente do período; "Em aberto" são as reuniões marcadas que continuam em Agendado, sem desfecho; "Comparec." é a parte das reuniões marcadas que foram realizadas. Clique em um número para ver os leads, ou no nome para ver todos os leads atribuídos à pessoa, em qualquer etapa, com CSV.</p>
+    </section>
+
+    <!-- Volume atual -->
+    <section aria-labelledby="tFunil">
+      <h3 id="tFunil" class="titulo-secao mb-3">8. Volume atual por etapa</h3>
+      <div class="border border-line p-5">
+        <p class="text-[11px] text-inkfaint mb-4">Situação da base neste momento, independente do período. À direita, média de dias desde a última atualização. Clique em uma etapa para ver os leads que estão nela e baixar a lista em CSV.</p>
+        <div id="graficoVolume" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- 5. Conversão -->
+    <section aria-labelledby="tConversao">
+      <details class="recolhivel">
+      <summary><h3 id="tConversao" class="titulo-secao inline">9. Conversão entre etapas</h3><span class="indicador-recolhivel"></span></summary>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-px bg-line border border-line">
+        <div class="bg-bg p-5">
+          <p class="rotulo">Etapas-chave</p>
+          <p class="text-[11px] text-inkfaint mt-1 mb-3">Do total que passou pela origem, quantos chegaram ao destino, mesmo com etapas intermediárias.</p>
+          <div id="conversaoAmpla" class="text-xs"></div>
+        </div>
+        <div class="bg-bg p-5">
+          <details class="recolhivel">
+            <summary><span class="rotulo">Transições mais frequentes</span><span class="indicador-recolhivel"></span></summary>
+            <p class="text-[11px] text-inkfaint mt-2 mb-3">Movimentações diretas de uma coluna para outra.</p>
+            <div id="conversaoEntreEtapas" class="text-xs"></div>
+          </details>
+        </div>
+        <div class="bg-bg p-5 min-w-0">
+          <div class="flex flex-col gap-2">
+            <p class="rotulo">Destino dos leads a partir de</p>
+            <label class="sr-only" for="seletorOrigem">Etapa de origem</label>
+            <select id="seletorOrigem" class="bg-surface2 border border-line text-[11px] text-ink px-2 py-1 w-full max-w-full min-w-0 truncate"></select>
+          </div>
+          <div id="destinos" class="text-xs mt-3"></div>
+        </div>
+      </div>
+      </details>
+    </section>
+
+    <!-- 6. Perdas e etiquetas -->
+    <section aria-labelledby="tPerdas">
+      <details class="recolhivel">
+      <summary><h3 id="tPerdas" class="titulo-secao inline">10. Perdas e registros do protocolo</h3><span class="indicador-recolhivel"></span></summary>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-px bg-line border border-line">
+        <div class="bg-bg p-5">
+          <p class="rotulo mb-3">Perdas no período, por motivo</p>
+          <div id="motivos" class="space-y-2.5 text-xs"></div>
+        </div>
+        <div class="bg-bg p-5">
+          <p class="rotulo">Indicadores baseados em etiquetas</p>
+          <p class="text-[11px] text-inkfaint mt-1 mb-3">Dependem de a automação aplicar as etiquetas previstas no protocolo.</p>
+          <div id="porEtiqueta" class="text-xs"></div>
+        </div>
+        <div class="bg-bg p-5">
+          <details class="recolhivel">
+            <summary><span class="rotulo">Etiquetas mais frequentes na base</span><span class="indicador-recolhivel"></span></summary>
+            <div id="etiquetasFrequentes" class="space-y-2.5 text-xs mt-3"></div>
+          </details>
+        </div>
+        <div class="bg-bg p-5">
+          <p class="rotulo">Protocolo Farmer por substatus</p>
+          <p class="text-[11px] text-inkfaint mt-1 mb-3">Leads que estão agora no Protocolo Farmer, pelo campo "Substatus Farmer".</p>
+          <div id="substatusFarmer" class="space-y-2.5 text-xs"></div>
+        </div>
+        <div class="bg-bg p-5">
+          <p class="rotulo">Situação das reuniões</p>
+          <p class="text-[11px] text-inkfaint mt-1 mb-3">Leads com reunião marcada no período, pelo campo "Situação da reunião".</p>
+          <div id="situacaoDaReuniao" class="space-y-2.5 text-xs"></div>
+        </div>
+      </div>
+      </details>
+    </section>
+
+   </div>
+
+   <div id="abaBase" class="hidden space-y-4">
+    <section aria-labelledby="tBase">
+      <div class="flex items-baseline justify-between gap-3 flex-wrap mb-2">
+        <h3 id="tBase" class="titulo-secao">Base de leads <span id="totalBase" class="text-inkdim ml-1"></span></h3>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" id="btnColunasBase" class="border border-line hover:border-gold text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">Colunas</button>
+          <button type="button" id="btnCsvBase" class="border border-line hover:border-gold text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">CSV</button>
+        </div>
+      </div>
+      <p class="text-[11px] text-inkfaint mb-3">Todos os leads dos três funis, como estão agora no Kommo, com os campos preenchidos. Filtre por qualquer campo, como numa planilha: os filtros se somam. Clique no cabeçalho para ordenar e no nome para abrir a ficha.</p>
+      <div class="border border-line bg-bg p-4 space-y-2">
+        <div id="filtrosBase" class="space-y-2"></div>
+        <div class="flex items-center gap-3 flex-wrap">
+          <button type="button" id="btnAdicionarFiltro" class="text-[11px] text-goldbright underline decoration-dotted underline-offset-2 hover:text-ink">+ Adicionar filtro</button>
+          <button type="button" id="btnLimparFiltros" class="text-[11px] text-inkdim hover:text-ink">Limpar filtros</button>
+          <input id="buscaBase" type="search" placeholder="Buscar em todos os campos" class="ml-auto bg-surface2 border border-line px-2 py-1 text-ink text-[11px] w-56">
+        </div>
+      </div>
+      <div id="painelColunasBase" class="hidden border border-line bg-bg p-4 mt-2 text-[11px]"></div>
+      <div class="border border-line mt-3 overflow-x-auto"><table id="tabelaBase" class="w-full text-xs"></table></div>
+      <p id="rodapeBase" class="text-[10px] text-inkfaint mt-2"></p>
+    </section>
+   </div>
+
+   <div id="abaTrafego" class="hidden space-y-10">
+
+    <!-- Atalhos para as seções desta aba -->
+    <nav data-atalhos class="sticky top-0 z-20 bg-bg border-b border-line py-2 flex flex-wrap items-center gap-1" aria-label="Ir para uma seção desta aba">
+      <span class="rotulo mr-2">Ir para</span>
+      <button type="button" data-ir="tTrafegoResumo" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">1. Origem</button>
+      <button type="button" data-ir="tResumoNucleo" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">2. Resumo do núcleo</button>
+      <button type="button" data-ir="tPreQualificados" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">3. Pré-qualificados</button>
+      <button type="button" data-ir="tTrafegoCruzamentos" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">4. Campanha e anúncio</button>
+      <button type="button" data-ir="tSemanas" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">5. Histórico semanal</button>
+      <button type="button" data-ir="tDistribuicao" class="px-2.5 py-1 text-[11px] border border-line text-inkdim hover:text-ink hover:border-gold/60">6. Distribuição</button>
+    </nav>
+
+    <div>
+      <p class="rotulo mb-2">Esta aba mostra</p>
+      <div id="seletorCampanhaTrafego" class="flex flex-wrap gap-1 border-b border-line" role="tablist"></div>
+    </div>
+
+    <section aria-labelledby="tTrafegoResumo">
+      <div class="flex items-baseline justify-between mb-3 gap-3 flex-wrap">
+        <h3 id="tTrafegoResumo" class="titulo-secao">1. Leads do período por origem</h3>
+        <label class="flex items-center gap-2 text-[11px] text-inkdim">
+          <input type="checkbox" id="apenasNovos" checked class="accent-gold">
+          Somente contatos novos criados em Contato Inicial, acompanhados até hoje
+        </label>
+      </div>
+      <div class="grade grid-cols-2">
+        <button id="cartaoLeadsTrafego" class="p-5 text-left bg-[#0f1017] hover:bg-surface2">
+          <p id="totalLeadsTrafego" class="font-serif text-3xl font-semibold tabular text-goldbright">0</p>
+          <p id="rotuloLeadsTrafego" class="rotulo mt-2">Leads no período</p>
+        </button>
+        <button id="cartaoQualificadosTrafego" class="p-5 text-left bg-[#0f1017] hover:bg-surface2">
+          <p id="totalQualificadosTrafego" class="font-serif text-3xl font-semibold tabular text-positivo">0</p>
+          <p id="rotuloQualificadosTrafego" class="rotulo mt-2">Qualificados no período</p>
+        </button>
+      </div>
+      <p id="composicaoLeadsTrafego" class="hidden mt-2 text-[10px] text-inkdim leading-relaxed"></p>
+      <p id="avisoSemOrigem" class="hidden mt-3 border border-gold/25 bg-gold/5 text-goldbright text-xs px-4 py-2.5"></p>
+    </section>
+
+    <section aria-labelledby="tResumoNucleo">
+      <div class="flex items-baseline justify-between mb-3 gap-3 flex-wrap">
+        <h3 id="tResumoNucleo" class="titulo-secao">2. Resumo para o núcleo</h3>
+        <div class="flex items-center gap-2 flex-wrap">
+          <label class="text-[11px] text-inkdim flex items-center gap-1.5">Quadros
+            <select id="quadrosResumo" class="bg-surface2 border border-line px-2 py-1 text-ink text-[11px]">
+              <option value="nao">Um por campanha</option>
+              <option value="ir">IR unificado</option>
+              <option value="todas">Tudo unificado</option>
+            </select>
+          </label>
+          <label class="text-[11px] text-inkdim flex items-center gap-1.5">Colunas por
+            <select id="colunasResumo" class="bg-surface2 border border-line px-2 py-1 text-ink text-[11px]">
+              <option value="campanha">Campanha do Meta</option>
+              <option value="conjunto">Conjunto de anúncios</option>
+              <option value="anuncio">Anúncio</option>
+              <option value="todos">Campanha, conjunto e anúncio</option>
+              <option value="nucleo">Campanha do núcleo</option>
+            </select>
+          </label>
+          <button type="button" id="btnDetalhamentoResumo" aria-pressed="true" title="Mostra ou esconde, entre as linhas principais, para onde foram os leads que não chegaram à linha seguinte" class="border border-line hover:border-gold text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">Recolher detalhamento</button>
+          <button type="button" id="btnCsvResumo" class="border border-line hover:border-gold text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">Baixar CSV</button>
+          <button type="button" id="btnHtmlResumo" class="border border-line hover:border-gold text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">Baixar HTML</button>
+          <button type="button" id="btnImagemResumo" class="border border-line hover:border-gold text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">Baixar imagem</button>
+        </div>
+      </div>
+      <div class="border border-line bg-bg p-5 space-y-2">
+        <p class="text-[11px] text-inkdim leading-relaxed">Um quadro por campanha do núcleo, com as campanhas do Meta lado a lado, no período do filtro. Mostra as três campanhas, independente da campanha escolhida acima; em "Quadros", dá para juntar as duas de IR (formulário e WhatsApp) ou as três num quadro só. Clique em um número para ver os leads. Entre as linhas principais, o detalhamento mostra onde estão hoje os leads que não chegaram à linha seguinte, para a conta de cada coluna fechar. Clique no nome de uma linha principal para esconder ou mostrar o detalhamento dela.</p>
+        <p id="notaResumoNucleo" class="text-[11px] text-goldbright leading-relaxed"></p>
+        <p id="notaValorResumo" class="text-[10px] text-inkfaint leading-relaxed"></p>
+        <div id="resumoNucleo" class="space-y-6 pt-2"></div>
+        <p id="statusResumo" class="text-[11px] text-inkdim"></p>
+      </div>
+    </section>
+
+    <section aria-labelledby="tPreQualificados">
+      <div class="flex items-baseline justify-between mb-3 gap-3 flex-wrap">
+        <h3 id="tPreQualificados" class="titulo-secao">3. Pré-qualificados pelo questionário</h3>
+        <div class="flex items-center gap-3 flex-wrap">
+          <label class="text-[11px] text-inkdim flex items-center gap-1.5">Agrupar por
+            <select id="agruparPreQualificados" class="bg-surface2 border border-line px-2 py-1 text-ink text-[11px]">
+              <option value="anuncio">Anúncio</option>
+              <option value="conjunto">Conjunto de anúncios</option>
+              <option value="campanhaMeta">Campanha do Meta</option>
+              <option value="campanha">Campanha do núcleo</option>
+            </select>
+          </label>
+          <button type="button" id="btnHtmlPreQualificados" class="border border-line hover:border-gold text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">Baixar HTML</button>
+          <button type="button" id="btnImagemPreQualificados" class="border border-line hover:border-gold text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">Baixar imagem</button>
+        </div>
+      </div>
+      <div class="border border-line bg-bg p-5 space-y-2">
+        <p class="text-[11px] text-inkdim leading-relaxed">Leads que já chegam com o perfil da campanha, segundo as respostas do questionário gravadas no Kommo, antes de qualquer contato da equipe. Não é a mesma coisa que \"Qualificados\", que continua sendo só o lead que a equipe qualificou na mão. Seguem o filtro de período, a campanha escolhida acima e a opção de leads que chegaram no período. A coluna \"Pré-qualificados em triagem\" é a fila de leads bons que a equipe ainda não qualificou nem descartou. Clique em um número para ver os leads, com as respostas e o parecer de cada um. \"Sem respostas\" são leads sem nenhuma resposta do questionário gravada nos campos do Kommo (por exemplo, quem chegou pelo WhatsApp sem preencher o formulário). \"Em triagem\" são pré-qualificados que a equipe ainda não qualificou e que seguem em andamento, isto é, não foram perdidos nem fechados; alguns já podem ter sido contatados.</p>
+        <div id="preQualificados" class="space-y-6 pt-2"></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="tTrafegoCruzamentos">
+      <h3 id="tTrafegoCruzamentos" class="titulo-secao mb-3">4. Campanha, conjunto de anúncios, anúncio e região</h3>
+      <div class="border border-line bg-bg p-5 mb-px">
+        <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-3">
+          <p class="rotulo">Por campanha do Meta</p>
+          <p id="notaPorCampanha" class="text-[10px] text-inkfaint"></p>
+        </div>
+        <div class="overflow-x-auto"><table id="tabelaPorCampanha" class="comparativo compacta w-full text-xs"></table></div>
+        <p id="rodapePorCampanha" class="text-[10px] text-inkfaint mt-3"></p>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-px bg-line border border-line">
+        <div class="bg-bg p-5">
+          <div class="flex items-center justify-between mb-1 gap-2">
+            <p class="rotulo">Por conjunto de anúncios</p>
+            <select class="bg-surface2 border border-line text-[10px] text-ink px-1.5 py-0.5" id="modoPorConjunto" aria-label="Modo de exibição"><option value="lista">Lista</option><option value="grafico">Gráfico</option></select>
+          </div>
+          <div class="mb-2"></div>
+          <div id="tabelaPorConjunto" class="text-xs"></div>
+        </div>
+        <div class="bg-bg p-5">
+          <div class="flex items-center justify-between mb-1 gap-2">
+            <p class="rotulo">Por anúncio</p>
+            <select class="bg-surface2 border border-line text-[10px] text-ink px-1.5 py-0.5" id="modoPorAnuncio" aria-label="Modo de exibição"><option value="lista">Lista</option><option value="grafico">Gráfico</option></select>
+          </div>
+          <div class="mb-2"></div>
+          <div id="tabelaPorAnuncio" class="text-xs"></div>
+        </div>
+        <div class="bg-bg p-5">
+          <div class="flex items-center justify-between mb-1 gap-2">
+            <p class="rotulo">Por região (DDD do telefone)</p>
+            <select class="bg-surface2 border border-line text-[10px] text-ink px-1.5 py-0.5" id="modoPorRegiao" aria-label="Modo de exibição"><option value="lista">Lista</option><option value="grafico">Gráfico</option></select>
+          </div>
+          <div class="mb-2"></div>
+          <div id="tabelaPorRegiao" class="text-xs"></div>
+        </div>
+        <div class="bg-bg p-5">
+          <div class="flex items-center justify-between mb-1 gap-2">
+            <p class="rotulo">Conjunto de anúncios por região</p>
+            <select class="bg-surface2 border border-line text-[10px] text-ink px-1.5 py-0.5" id="modoConjuntoPorRegiao" aria-label="Modo de exibição"><option value="lista">Lista</option><option value="grafico">Gráfico</option></select>
+          </div>
+          <p class="text-[11px] text-inkfaint mb-2">Cruza o público visado pelo conjunto com a região de quem chegou.</p>
+          <div id="tabelaConjuntoPorRegiao" class="text-xs"></div>
+        </div>
+      </div>
+      <p class="text-[11px] text-inkfaint mt-2">O percentual à direita é a taxa de qualificação do grupo. Clique em qualquer quantidade para ver os leads correspondentes.</p>
+    </section>
+
+    <section aria-labelledby="tSemanas">
+      <div class="border border-line p-5">
+        <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+          <h3 id="tSemanas" class="titulo-secao">5. Histórico semanal salvo</h3>
+          <button id="btnSalvarSemana" class="bg-gold hover:bg-goldbright text-bg font-bold px-4 py-1.5 text-xs uppercase tracking-wide">Salvar período como semana</button>
+        </div>
+        <p class="text-[11px] text-inkdim mb-3">Salva o período selecionado no filtro. Em uma semana salva é possível registrar o orçamento, decisões e observações, e comparar com a semana anterior.</p>
+        <div id="listaSemanas" class="space-y-2 text-xs"></div>
+        <button id="btnSomarSemanas" class="hidden mt-3 bg-gold hover:bg-goldbright text-bg text-xs font-bold px-4 py-1.5 uppercase tracking-wide"></button>
+      </div>
+    </section>
+
+    <section aria-labelledby="tDistribuicao">
+      <h3 id="tDistribuicao" class="titulo-secao mb-3">6. Distribuição e engajamento</h3>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-px bg-line border border-line">
+        <div class="bg-bg p-5">
+          <p class="rotulo mb-3">Distribuição por conjunto de anúncios</p>
+          <div id="graficoConjunto"></div>
+        </div>
+        <div class="bg-bg p-5">
+          <div class="flex items-center justify-between mb-3 gap-2">
+            <p class="rotulo">Distribuição por estado (DDD do telefone)</p>
+            <select id="modoEstado" class="bg-surface2 border border-line text-[10px] text-ink px-1.5 py-0.5" aria-label="Modo de exibição"><option value="mapa">Mapa</option><option value="barras">Barras</option></select>
+          </div>
+          <div id="graficoEstado"></div>
+        </div>
+        <div class="bg-bg p-5">
+          <div class="flex items-center justify-between mb-3 gap-2 flex-wrap">
+            <p class="rotulo">Engajamento por etapa: conjunto de anúncios</p>
+            <label class="text-[10px] text-inkdim flex items-center gap-1">Exibir
+              <input type="number" id="qtdEngajamentoConjunto" value="5" min="1" max="12" class="w-12 bg-surface2 border border-line px-1 py-0.5 text-ink">
+              <select id="modoEngajamentoConjunto" class="bg-surface2 border border-line text-ink px-1 py-0.5" aria-label="Unidade"><option value="quantidade">Qtd.</option><option value="percentual">%</option></select>
+            </label>
+          </div>
+          <div id="graficoEngajamentoConjunto"></div>
+        </div>
+        <div class="bg-bg p-5">
+          <div class="flex items-center justify-between mb-3 gap-2 flex-wrap">
+            <p class="rotulo">Engajamento por etapa: estados</p>
+            <label class="text-[10px] text-inkdim flex items-center gap-1">Exibir
+              <input type="number" id="qtdEngajamentoEstado" value="5" min="1" max="12" class="w-12 bg-surface2 border border-line px-1 py-0.5 text-ink">
+              <select id="modoEngajamentoEstado" class="bg-surface2 border border-line text-ink px-1 py-0.5" aria-label="Unidade"><option value="quantidade">Qtd.</option><option value="percentual">%</option></select>
+            </label>
+          </div>
+          <div id="graficoEngajamentoEstado"></div>
+        </div>
+        <div class="bg-bg p-5 lg:col-span-2">
+          <p class="rotulo">Custo por conjunto (anúncio e conjunto de anúncios)</p>
+          <p class="text-[11px] text-inkfaint mt-1 mb-3">Calculado a partir do orçamento registrado na semana salva correspondente ao período do filtro. Considera todas as campanhas, independentemente da seleção acima.</p>
+          <div id="graficoCusto"></div>
+        </div>
+      </div>
+    </section>
+   </div>
+
+    <!-- 8. Registro -->
+    <section aria-labelledby="tRegistro">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+        <h3 id="tRegistro" class="titulo-secao">11. Leads movimentados no período <span id="totalLeads" class="text-inkdim ml-1">0</span></h3>
+        <div class="flex items-center gap-2 flex-wrap">
+          <label class="sr-only" for="buscaLeads">Buscar</label>
+          <input id="buscaLeads" type="search" placeholder="Buscar por nome, telefone ou etapa" class="bg-surface2 border border-line px-3 py-1.5 text-xs text-ink w-64 placeholder:text-inkfaint">
+          <button id="btnExportarLeads" class="border border-line hover:border-gold/60 text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1.5">CSV</button>
+          <div class="relative">
+            <button id="btnExportarHistorico" aria-haspopup="true" class="border border-line hover:border-gold/60 text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1.5" title="Todas as mudanças de etapa do período, incluindo as excluídas do cálculo, sinalizadas">Histórico completo</button>
+            <div id="menuHistorico" class="hidden absolute right-0 mt-1 w-64 bg-surface border border-line z-20">
+              <label class="flex items-start gap-2 text-[11px] text-inkdim px-3 py-2 border-b border-line cursor-pointer">
+                <input type="checkbox" id="incluirCampanha" checked class="mt-0.5 accent-gold">
+                <span>Incluir dados de campanha, conjunto e anúncio</span>
+              </label>
+              <button id="btnHistoricoCSV" class="w-full text-left text-[11px] font-semibold text-inkdim hover:text-ink hover:bg-surface2 px-3 py-2">Baixar em CSV</button>
+              <button id="btnHistoricoHTML" class="w-full text-left text-[11px] font-semibold text-inkdim hover:text-ink hover:bg-surface2 px-3 py-2 border-t border-line">Baixar em HTML</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="border border-line rolagem max-h-[420px]">
+        <table class="w-full text-sm text-left">
+          <thead class="sticky top-0 bg-surface">
+            <tr class="rotulo border-b border-line">
+              <th class="px-4 py-3 font-semibold">Nome</th>
+              <th class="px-4 py-3 font-semibold">Telefone</th>
+              <th class="px-4 py-3 font-semibold">Campanha</th>
+              <th class="px-4 py-3 font-semibold">Etapa no período</th>
+              <th class="px-4 py-3 font-semibold">Etiquetas</th>
+              <th class="px-4 py-3 font-semibold text-right">Atualização</th>
+            </tr>
+          </thead>
+          <tbody id="corpoLeads" class="divide-y divide-line"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="mt-10 pt-4 border-t border-line text-[10px] text-inkfaint text-right">
+      Desenvolvido por <a href="https://github.com/diogocoding" target="_blank" rel="noopener" class="hover:text-inkdim">diogocoding</a>
+    </footer>
+  </main>
+
+  <!-- Correção de movimentação indevida -->
+  <div id="modalCorrecao" class="hidden fixed inset-0 z-50 bg-black/70 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="tituloCorrecao">
+    <div class="bg-surface border border-line w-full max-w-xl max-h-[85vh] flex flex-col">
+      <div class="p-5 border-b border-line flex items-start justify-between gap-3">
+        <div>
+          <h3 id="tituloCorrecao" class="font-serif text-base font-semibold text-ink">Corrigir movimentação indevida</h3>
+          <p class="text-[11px] text-inkdim mt-1.5 leading-relaxed">
+            Destina-se exclusivamente a leads movidos por engano no Kommo. É possível excluir o evento do cálculo ou
+            ajustar a etapa e o horário registrados. O histórico do Kommo não é alterado e a marcação pode ser revertida.
+            Não deve ser usado para omitir desfechos reais.
+          </p>
+        </div>
+        <button id="btnFecharCorrecao" class="text-inkdim hover:text-ink text-sm border border-line px-2 py-0.5" aria-label="Fechar">Fechar</button>
+      </div>
+      <div class="p-5 space-y-3 rolagem">
+        <div class="flex gap-2">
+          <label class="sr-only" for="leadIdCorrecao">ID do lead no Kommo</label>
+          <input id="leadIdCorrecao" type="text" inputmode="numeric" placeholder="ID do lead no Kommo" class="flex-1 bg-surface2 border border-line px-3 py-2 text-sm text-ink placeholder:text-inkfaint">
+          <button id="btnBuscarEventos" class="bg-gold hover:bg-goldbright text-bg font-bold px-4 py-2 text-sm">Buscar</button>
+        </div>
+        <div id="eventosCorrecao" class="space-y-2 text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gerenciar semana salva -->
+  <div id="modalSemana" class="hidden fixed inset-0 z-50 bg-black/70 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="tituloSemana">
+    <div class="bg-surface border border-line w-full max-w-2xl max-h-[88vh] flex flex-col">
+      <div class="p-5 border-b border-line flex items-start justify-between gap-3">
+        <h3 class="font-serif text-base font-semibold text-ink">Semana <span id="tituloSemana"></span></h3>
+        <button id="btnFecharSemana" class="text-inkdim hover:text-ink text-sm border border-line px-2 py-0.5">Fechar</button>
+      </div>
+      <div class="p-5 space-y-6 rolagem text-xs">
+        <div><p class="rotulo mb-2">Comparação com a semana anterior</p><div id="comparacaoSemanal"></div></div>
+        <div><p class="rotulo mb-2">Orçamento</p><div id="formularioCusto"></div></div>
+        <div><p class="rotulo mb-2">Decisões</p><div id="listaDecisoes" class="space-y-2"></div></div>
+        <div><p class="rotulo mb-2">Observações</p><div id="listaObservacoes" class="space-y-2"></div></div>
+        <button id="btnExcluirSemana" class="border border-negativo/40 hover:bg-negativo/10 text-negativo text-[11px] font-semibold px-4 py-1.5">Excluir esta semana</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leads de um grupo -->
+  <div id="modalLeads" class="hidden fixed inset-0 z-[60] bg-black/70 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="tituloLeads">
+    <div class="bg-surface border border-line w-full max-w-lg max-h-[80vh] flex flex-col">
+      <div class="p-4 border-b border-line flex items-center justify-between gap-3">
+        <h3 id="tituloLeads" class="font-serif text-sm font-semibold text-ink"></h3>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btnLinkLeads" type="button" class="border border-line hover:border-gold/60 text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">Copiar link</button>
+          <button id="btnCriterioLeads" type="button" class="border border-line hover:border-gold/60 text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">Ver critério</button>
+          <button id="btnColunasLeads" type="button" class="border border-line hover:border-gold/60 text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">Colunas</button>
+          <button id="btnCsvLeads" type="button" class="border border-line hover:border-gold/60 text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">CSV</button>
+          <button id="btnHtmlLeads" type="button" class="border border-line hover:border-gold/60 text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">HTML</button>
+          <button id="btnFecharLeads" class="text-inkdim hover:text-ink text-sm border border-line px-2 py-0.5">Fechar</button>
+        </div>
+      </div>
+      <div id="colunasDaLista" class="hidden px-4 py-3 border-b border-line bg-bg"></div>
+      <p id="regraDosLeads" class="hidden px-4 pt-3 text-[11px] text-inkdim leading-relaxed"></p>
+      <div id="corpoLeadsDoGrupo" class="p-4 rolagem text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Registro de alterações -->
+  <div id="modalMetas" class="hidden fixed inset-0 z-[65] bg-black/70 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="tituloMetas">
+    <div class="bg-surface border border-line w-full max-w-lg max-h-[88vh] flex flex-col">
+      <div class="p-4 border-b border-line flex items-start justify-between gap-3">
+        <div>
+          <h3 id="tituloMetas" class="font-serif text-base font-semibold text-ink">Metas do mês</h3>
+          <p class="text-[11px] text-inkdim mt-0.5">Valem para todos: painel, mural e relatórios. Cada mês guarda as suas; um mês sem metas próprias usa as do último mês definido. A alteração fica no registro de alterações.</p>
+        </div>
+        <button id="btnFecharMetas" type="button" class="text-inkdim hover:text-ink text-sm border border-line px-2 py-0.5 shrink-0">Fechar</button>
+      </div>
+      <form id="formMetas" class="p-4 rolagem text-xs space-y-4">
+        <label class="flex items-center justify-between gap-3">
+          <span class="text-inkdim">Mês</span>
+          <input type="month" id="metaMes" required class="bg-surface2 border border-line px-3 py-1.5 text-ink text-xs [color-scheme:dark]">
+        </label>
+        <p id="metaOrigem" class="text-[11px] text-inkfaint"></p>
+        <label class="flex items-center justify-between gap-3">
+          <span class="text-ink">Contratos fechados</span>
+          <input type="number" id="metaFechados" min="0" max="100000" step="1" required class="w-28 bg-surface2 border border-line px-3 py-1.5 text-ink text-xs text-right tabular">
+        </label>
+        <div class="border border-line bg-[#0f1017] p-3">
+          <p class="text-[11px] text-inkdim">Sugestão a partir dos contratos, com as taxas de referência: <span id="metaTaxas"></span>.</p>
+          <p class="mt-1 text-[11px] text-ink">Reuniões realizadas: <strong id="sugestaoRealizadas" class="tabular">—</strong> · Reuniões marcadas: <strong id="sugestaoMarcadas" class="tabular">—</strong></p>
+          <button type="button" id="btnUsarSugestao" class="mt-2 border border-line px-3 py-1 text-inkdim hover:text-ink hover:border-gold/60">Usar a sugestão</button>
+        </div>
+        <label class="flex items-center justify-between gap-3">
+          <span class="text-ink">Reuniões realizadas</span>
+          <input type="number" id="metaRealizadas" min="0" max="100000" step="1" required class="w-28 bg-surface2 border border-line px-3 py-1.5 text-ink text-xs text-right tabular">
+        </label>
+        <label class="flex items-center justify-between gap-3">
+          <span class="text-ink">Reuniões marcadas</span>
+          <input type="number" id="metaMarcadas" min="0" max="100000" step="1" required class="w-28 bg-surface2 border border-line px-3 py-1.5 text-ink text-xs text-right tabular">
+        </label>
+        <p id="metaErro" class="hidden text-negativo"></p>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" id="btnCancelarMetas" class="border border-line px-4 py-1.5 text-inkdim hover:text-ink">Cancelar</button>
+          <button type="submit" id="btnSalvarMetas" class="bg-gold text-bg font-bold uppercase tracking-wide px-4 py-1.5 hover:bg-goldbright">Salvar metas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalRegistro" class="hidden fixed inset-0 z-[65] bg-black/70 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="tituloRegistro">
+    <div class="bg-surface border border-line w-full max-w-2xl max-h-[88vh] flex flex-col">
+      <div class="p-4 border-b border-line flex items-start justify-between gap-3">
+        <div>
+          <h3 id="tituloRegistro" class="font-serif text-base font-semibold text-ink">Registro de alterações</h3>
+          <p class="text-[11px] text-inkdim mt-0.5">O que foi alterado pelo painel, por quem e quando. Nada aqui é apagado quando uma alteração é revertida.</p>
+        </div>
+        <button id="btnFecharRegistro" class="text-inkdim hover:text-ink text-sm border border-line px-2 py-0.5 shrink-0">Fechar</button>
+      </div>
+      <div id="corpoRegistro" class="p-4 rolagem text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Ficha do lead -->
+  <div id="modalFicha" class="hidden fixed inset-0 z-[70] bg-black/70 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="tituloFicha">
+    <div class="bg-surface border border-line w-full max-w-2xl max-h-[88vh] flex flex-col">
+      <div class="p-4 border-b border-line flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h3 id="tituloFicha" class="font-serif text-base font-semibold text-ink truncate">Ficha do lead</h3>
+          <p id="subtituloFicha" class="text-[11px] text-inkdim mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btnCopiarLinkFicha" type="button" class="hidden text-inkdim hover:text-ink text-[11px] border border-line px-2 py-1" title="Copiar o endereço desta ficha, para colar no agendamento ou mandar para a equipe">Copiar link</button>
+          <button id="btnFecharFicha" class="text-inkdim hover:text-ink text-sm border border-line px-2 py-0.5">Fechar</button>
+        </div>
+      </div>
+      <div id="corpoFicha" class="p-4 rolagem text-xs space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- Soma de semanas -->
+  <div id="modalSoma" class="hidden fixed inset-0 z-50 bg-black/70 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="tituloSoma">
+    <div class="bg-surface border border-line w-full max-w-2xl max-h-[88vh] flex flex-col">
+      <div class="p-5 border-b border-line flex items-start justify-between gap-3">
+        <h3 class="font-serif text-base font-semibold text-ink">Semanas somadas: <span id="tituloSoma"></span></h3>
+        <div class="flex items-center gap-2">
+          <button id="btnExportarSoma" class="border border-line hover:border-gold/60 text-inkdim hover:text-ink text-[11px] font-semibold px-3 py-1">Exportar HTML</button>
+          <button id="btnFecharSoma" class="text-inkdim hover:text-ink text-sm border border-line px-2 py-0.5">Fechar</button>
+        </div>
+      </div>
+      <div id="corpoSoma" class="p-5 rolagem text-xs"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script src="mapa-brasil.js"></script>
+  <script src="relatorio-semanal.js"></script>
+  <script src="trafego.js"></script>
+  <script src="resumo-nucleo.js"></script>
+  <script src="pre-qualificados.js"></script>
+  <script src="atalhos.js"></script>
+  <script src="markdown.js"></script>
+  <script src="lead.js"></script>
+  <script src="acontecimentos.js"></script>
+  <script src="metas.js"></script>
+  <script src="transicoes.js"></script>
+  <script src="fora-dos-funis.js"></script>
+  <script src="sem-resposta.js"></script>
+  <script src="abordagens.js"></script>
+  <script src="base-de-leads.js"></script>
+  <script src="boas-vindas.js"></script>
+</body>
+</html>
