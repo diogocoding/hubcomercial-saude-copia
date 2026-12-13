@@ -31,7 +31,7 @@
     return hora >= 5 && hora < 12 ? "Bom dia" : hora >= 12 && hora < 18 ? "Boa tarde" : "Boa noite";
   }
 
-  const monograma = document.querySelector('header [aria-label="Hub Comercial"]')?.outerHTML || "";
+  const monograma = document.querySelector('header [aria-label="Nexo Comercial"]')?.outerHTML || "";
   const tela = document.createElement("div");
   tela.id = "boasVindas";
   tela.setAttribute("role", "status");
@@ -42,7 +42,7 @@
       <p class="boas-vindas-saudacao rotulo mt-8">${saudacaoDoHorario()}</p>
       <p class="boas-vindas-nome font-serif text-3xl md:text-4xl text-ink mt-3"><span data-bem-vindo>Boas-vindas</span><span data-nome></span></p>
       <span class="boas-vindas-linha block h-px w-40 bg-gold/70 mx-auto mt-6"></span>
-      <p class="boas-vindas-sub text-xs text-inkdim mt-5 uppercase tracking-[0.3em]">Hub Comercial · Analytics de CRM</p>
+      <p class="boas-vindas-sub text-xs text-inkdim mt-5 uppercase tracking-[0.3em]">Nexo Comercial · Analytics de CRM</p>
     </div>`;
   document.body.appendChild(tela);
   document.body.classList.add("com-boas-vindas");

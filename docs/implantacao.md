@@ -1,6 +1,6 @@
 # Guia de implantação
 
-Hub Comercial, Analytics de CRM
+Nexo Comercial, Analytics de CRM
 
 Este guia descreve uma implantação de referência. Utilize contas próprias nos provedores, mantenha o repositório sob seu controle e configure credenciais e domínios do seu ambiente.
 
